@@ -21,7 +21,7 @@ The form can hold a name, phone, Ghana Card number and TIN. Those values stay in
 
 ## Inference
 
-The default router is publisher-funded (`publisher_funded: true`, `mock: false`). It reads `OPENROUTER_API_KEY` on the server. If the key is missing or the allowance is used up, the router returns HTTP 200 with a message telling the visitor to add their own key. BYOK uses `https://openrouter.ai/api/v1`, which is a different URL from the default router.
+The default router is publisher-funded (`publisher_funded: true`, `mock: false`). It reads `OPENROUTER_API_KEY` on the server and, unless `OPENROUTER_MODEL` is set, calls OpenRouter free models: `openrouter/free`, then `z-ai/glm-5.3:free`, `prime-intellect/intellect-4:free` and `nvidia/nemotron-3.5-lightning:free`. Those routes are $0 and need no credit balance. If the key is missing, every free model fails, or the allowance is used up, the router returns HTTP 200 with a message telling the visitor to add their own key. BYOK uses `https://openrouter.ai/api/v1`, which is a different URL from the default router.
 
 ## Run
 

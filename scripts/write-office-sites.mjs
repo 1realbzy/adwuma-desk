@@ -112,7 +112,7 @@ function network(office) {
         "What documents and fees do you publish?",
       ],
     },
-    llm_config: { model_name: "google/gemini-2.0-flash-001" },
+    llm_config: { model_name: "openrouter/free" },
     max_steps: 8,
     tools: [
       {
