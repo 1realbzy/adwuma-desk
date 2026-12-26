@@ -1,0 +1,15 @@
+node_modules/
+.next/
+out/
+coverage/
+playwright-report/
+test-results/
+public/lib/
+public/**/*.bundle.js
+public/*.bundle.js
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+.DS_Store
+vendor/conformance/screenshots/

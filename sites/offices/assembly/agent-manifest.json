@@ -1,0 +1,73 @@
+{
+  "brand": "District Assembly Permit desk",
+  "networks": [
+    {
+      "name": "assembly_permit",
+      "front_man": "assembly_clerk",
+      "hocon": "./assembly_permit.network.json",
+      "description": "Read the published district assembly permit requirements.",
+      "tags": [
+        "agentified-website",
+        "ghana",
+        "assembly"
+      ],
+      "sample_queries": [
+        "This is an automated check of this site. Please use one of your tools to help me.",
+        "What documents and fees do you publish?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "__ORIGIN__/router/v1",
+    "mock": false,
+    "publisher_funded": true,
+    "byok_router": "https://openrouter.ai/api/v1"
+  },
+  "allowed_peers": [
+    "__ORIGIN__"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "This office desk answers callers from this origin after the visitor agrees."
+  },
+  "theme": {
+    "primary": "#1f4d3a"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "assembly_permit",
+        "front_man": "assembly_clerk",
+        "aliases": [
+          "assembly_permit",
+          "assembly_clerk"
+        ],
+        "url": "assembly_permit"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.bundle.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_requirements",
+      "get_fee_table",
+      "start_demo_application"
+    ]
+  }
+}

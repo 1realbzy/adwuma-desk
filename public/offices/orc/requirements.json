@@ -1,0 +1,138 @@
+{
+  "officeId": "orc",
+  "officeName": "ORC Registrar desk",
+  "demoNotice": "Demo office site modelled on public pages of the Office of the Registrar of Companies. Not an official government site. Nothing here files a live application.",
+  "checkedOn": "2026-12-26",
+  "sources": [
+    {
+      "id": "orc-fees",
+      "title": "ORC Fees & Charges (2026)",
+      "url": "https://orc.gov.gh/fees.php",
+      "checkedOn": "2026-12-26"
+    },
+    {
+      "id": "orc-business-name",
+      "title": "ORC Business Registration procedure",
+      "url": "https://orc.gov.gh/service-business-registration.php",
+      "checkedOn": "2026-12-26"
+    },
+    {
+      "id": "orc-company",
+      "title": "ORC Incorporation of Company Limited by Shares",
+      "url": "https://orc.gov.gh/service-incorporation-of-company-limited-by-shares.php",
+      "checkedOn": "2026-12-26"
+    },
+    {
+      "id": "orc-forms",
+      "title": "ORC Forms & Fees",
+      "url": "https://orc.gov.gh/forms.php",
+      "checkedOn": "2026-12-26"
+    }
+  ],
+  "items": [
+    {
+      "id": "orc_name_search",
+      "kind": "step",
+      "label": "Search whether the proposed name is available",
+      "detail": "A search for availability of the name must be conducted before filing.",
+      "sourceIds": ["orc-business-name", "orc-company"]
+    },
+    {
+      "id": "orc_name_search_fee",
+      "kind": "fee",
+      "label": "Name search fee",
+      "detail": "Search in Business Name/Partnership is GHS 30.00. Search in Companies Register on matters excluding charges and insolvency is GHS 30.00.",
+      "amountGhs": 30,
+      "feeStatus": "confirmed",
+      "sourceIds": ["orc-fees"]
+    },
+    {
+      "id": "orc_form_a",
+      "kind": "document",
+      "label": "Form A for a business name",
+      "detail": "Applicant may pick up prescribed Form A or download it, then submit the completed and signed form at the Business Names Registration Counter.",
+      "sourceIds": ["orc-business-name", "orc-forms"],
+      "appliesTo": { "businessTypes": ["sole_proprietor"] },
+      "dependsOn": ["orc_name_search"]
+    },
+    {
+      "id": "orc_sole_fee",
+      "kind": "fee",
+      "label": "Business name registration fee",
+      "detail": "Registration of Business Name/Subsidiary is GHS 130.00. The procedure page also states a processing fee of GHS 130.",
+      "amountGhs": 130,
+      "feeStatus": "confirmed",
+      "sourceIds": ["orc-fees", "orc-business-name"],
+      "appliesTo": { "businessTypes": ["sole_proprietor"] }
+    },
+    {
+      "id": "orc_sole_renewal",
+      "kind": "fee",
+      "label": "Annual business name renewal",
+      "detail": "Mandatory renewal of a registered business name each year is GHS 70.00.",
+      "amountGhs": 70,
+      "feeStatus": "confirmed",
+      "amountNote": "Renewal is yearly after registration. It is listed separately from the starting total.",
+      "sourceIds": ["orc-fees", "orc-business-name"],
+      "appliesTo": { "businessTypes": ["sole_proprietor"] }
+    },
+    {
+      "id": "orc_sole_vip",
+      "kind": "fee",
+      "label": "Optional VIP / Prestige fee for a business name",
+      "detail": "The 2026 fees schedule lists Registration of Business Name/Subsidiary (Additional Fee) at GHS 520.00.",
+      "amountGhs": 520,
+      "feeStatus": "conflicting_sources",
+      "sourceIds": ["orc-fees", "orc-business-name"],
+      "appliesTo": { "businessTypes": ["sole_proprietor"] },
+      "conflictingClaim": {
+        "detail": "The business registration procedure page says VIP service costs GHS 650 in addition to the processing fees.",
+        "amountGhs": 650,
+        "sourceId": "orc-business-name"
+      }
+    },
+    {
+      "id": "orc_company_forms",
+      "kind": "document",
+      "label": "Company incorporation pack",
+      "detail": "The public company procedure lists a name search, Form 3C, auditor consent, statutory declarations, stated capital, at least two directors, secretary consent, and beneficial ownership information. Private companies use Form 3 from the ORC forms page.",
+      "sourceIds": ["orc-company", "orc-forms"],
+      "appliesTo": { "businessTypes": ["company"] },
+      "dependsOn": ["orc_name_search"]
+    },
+    {
+      "id": "orc_company_fee",
+      "kind": "fee",
+      "label": "Company limited by shares registration fee",
+      "detail": "Registration of Company, Constitution, Form 3 and BO Profile is GHS 585.00, plus capital duty of 1% on stated capital.",
+      "amountGhs": 585,
+      "feeStatus": "confirmed",
+      "amountNote": "Capital duty of 1% of stated capital is extra and depends on the capital the applicant chooses.",
+      "sourceIds": ["orc-fees", "orc-company"],
+      "appliesTo": { "businessTypes": ["company"] }
+    },
+    {
+      "id": "orc_company_vip",
+      "kind": "fee",
+      "label": "Optional VIP / Prestige fee for a company",
+      "detail": "The 2026 fees schedule lists Registration of Limited by Shares Companies / Guarantee (Additional Fee) at GHS 1,300.00.",
+      "amountGhs": 1300,
+      "feeStatus": "conflicting_sources",
+      "sourceIds": ["orc-fees", "orc-company"],
+      "appliesTo": { "businessTypes": ["company"] },
+      "conflictingClaim": {
+        "detail": "The company incorporation procedure page says VIP service costs GHS 1,885 in addition to the processing fees.",
+        "amountGhs": 1885,
+        "sourceId": "orc-company"
+      }
+    },
+    {
+      "id": "orc_certificate",
+      "kind": "step",
+      "label": "Collect the registration certificate",
+      "detail": "After examination the Registrar issues the Certificate of Registration or Incorporation and certified copies named on the procedure page.",
+      "sourceIds": ["orc-business-name", "orc-company"],
+      "dependsOn": ["orc_name_search"]
+    }
+  ]
+}

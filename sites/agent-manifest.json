@@ -1,0 +1,62 @@
+{
+  "brand": "Adwuma Desk",
+  "networks": [
+    {
+      "name": "adwuma_desk",
+      "front_man": "adwuma_planner",
+      "hocon": "./adwuma_desk.network.json",
+      "description": "Plan the offices, papers and published fees for starting a small business in Ghana.",
+      "tags": ["agentified-website", "ghana", "business-registration"],
+      "sample_queries": [
+        "This is an automated check of this site. Please use one of your tools to help me.",
+        "I want to start a sole proprietorship in Accra with no staff. What do I need?",
+        "Please ask your partner site for help."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "__ORIGIN__/router/v1",
+    "mock": false,
+    "publisher_funded": true,
+    "byok_router": "https://openrouter.ai/api/v1"
+  },
+  "allowed_peers": ["__ORIGIN__"],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the office desks on this origin, after the visitor agrees."
+  },
+  "theme": { "primary": "#1f4d3a" },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "adwuma_desk",
+        "front_man": "adwuma_planner",
+        "aliases": ["adwuma_desk", "adwuma_planner"],
+        "url": "adwuma_desk"
+      }
+    ],
+    "imports": [],
+    "link_updates": { "mode": "browser-local" }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.bundle.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_desk_state",
+      "build_registration_plan",
+      "verify_office_reply",
+      "start_demo_filing"
+    ]
+  }
+}

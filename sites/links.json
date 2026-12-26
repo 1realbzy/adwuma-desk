@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "networks": {
+    "adwuma_desk": {
+      "orc_registrar": "__ORIGIN__/offices/orc/orc_registrar",
+      "gra_tin": "__ORIGIN__/offices/gra/gra_tin",
+      "assembly_permit": "__ORIGIN__/offices/assembly/assembly_permit",
+      "ssnit_employer": "__ORIGIN__/offices/ssnit/ssnit_employer"
+    }
+  }
+}

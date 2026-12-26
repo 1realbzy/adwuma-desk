@@ -1,0 +1,82 @@
+{
+  "officeId": "assembly",
+  "officeName": "District Assembly Permit desk",
+  "demoNotice": "Demo office site modelled on the Accra Metropolitan Assembly Business Operating Permit page. Other districts set their own fees. Not an official assembly site. Nothing here issues a live permit.",
+  "checkedOn": "2026-12-26",
+  "sources": [
+    {
+      "id": "ama-bop",
+      "title": "AMA Business Operating Permit",
+      "url": "https://ama.gov.gh/bop.php",
+      "checkedOn": "2026-12-26"
+    },
+    {
+      "id": "ama-docs",
+      "title": "AMA Documents Centre (2026 Fee-Fixing Resolution)",
+      "url": "https://ama.gov.gh/documents-centre.php",
+      "checkedOn": "2026-12-26"
+    },
+    {
+      "id": "ama-faq",
+      "title": "AMA Frequently Asked Questions",
+      "url": "https://www.ama.gov.gh/faqs.php",
+      "checkedOn": "2026-12-26"
+    }
+  ],
+  "items": [
+    {
+      "id": "assembly_needed",
+      "kind": "fact",
+      "label": "A Business Operating Permit is required to trade in Accra",
+      "detail": "AMA states that every business within its jurisdiction is expected to obtain a Business Operating Permit.",
+      "sourceIds": ["ama-bop"],
+      "appliesTo": { "districts": ["accra"] }
+    },
+    {
+      "id": "assembly_docs",
+      "kind": "document",
+      "label": "AMA checklist for a Business Operating Permit",
+      "detail": "AMA asks for the Registrar General business certificate or certificate of incorporation, the business name, the owner's name, the business location or GPS address, and contact details.",
+      "sourceIds": ["ama-bop"],
+      "dependsOn": ["orc_certificate"]
+    },
+    {
+      "id": "assembly_temp",
+      "kind": "step",
+      "label": "Temporary permit while AMA checks the application",
+      "detail": "AMA states that an applicant receives a temporary permit lasting 90 days after producing the checklist, while the Assembly does due diligence and issues a permanent permit.",
+      "sourceIds": ["ama-bop"],
+      "appliesTo": { "districts": ["accra"] },
+      "dependsOn": ["assembly_docs"]
+    },
+    {
+      "id": "assembly_fee_accra",
+      "kind": "fee",
+      "label": "Accra Business Operating Permit fee",
+      "detail": "AMA sets BOP fees in its annual Fee-Fixing Resolution. The 2026 resolution is listed at the AMA Documents Centre. This desk could not read a confirmed cedi amount for a general small retail or service business from that official schedule on 26 December 2026.",
+      "feeStatus": "not_confirmed",
+      "amountNote": "Not confirmed. Ask the assembly for the current Fee-Fixing Resolution amount for the business category.",
+      "sourceIds": ["ama-docs", "ama-bop"],
+      "appliesTo": { "districts": ["accra"] }
+    },
+    {
+      "id": "assembly_fee_other",
+      "kind": "fee",
+      "label": "Other district Business Operating Permit fee",
+      "detail": "Each Metropolitan, Municipal or District Assembly sets its own permit fee. No single national figure is published for every district.",
+      "feeStatus": "not_confirmed",
+      "amountNote": "Not confirmed. Ask the assembly for the district where the business will operate.",
+      "sourceIds": ["ama-bop"],
+      "appliesTo": { "districts": ["other"] }
+    },
+    {
+      "id": "assembly_other_docs",
+      "kind": "document",
+      "label": "Permit papers outside Accra",
+      "detail": "Outside Accra, take the ORC certificate and the assembly's own checklist. This demo desk does not invent another district's list.",
+      "sourceIds": ["ama-bop"],
+      "appliesTo": { "districts": ["other"] },
+      "dependsOn": ["orc_certificate"]
+    }
+  ]
+}

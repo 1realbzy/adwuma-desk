@@ -1,0 +1,10 @@
+Adwuma Desk
+Copyright 2026 Herbert Brako Bempong
+
+This product includes the Open Agentic Web reference browser runtime from
+cognizant-ai-labs/agentic-web (skills/agentify-website/runtime/), which is a
+copy of the nsdeploy browser runtime with the edits listed in that folder's
+README.md. The runtime is licensed under the Apache License, Version 2.0.
+See public/runtime/LICENSE.txt.
+
+The rest of Adwuma Desk is original work, also under Apache-2.0. See LICENSE.

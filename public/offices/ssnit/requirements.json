@@ -1,0 +1,72 @@
+{
+  "officeId": "ssnit",
+  "officeName": "SSNIT employer desk",
+  "demoNotice": "Demo office site modelled on public SSNIT employer pages. Not an official SSNIT site. Nothing here registers a live employer.",
+  "checkedOn": "2026-12-26",
+  "sources": [
+    {
+      "id": "ssnit-employer",
+      "title": "SSNIT Become an Employer",
+      "url": "https://www.ssnit.org.gh/become-an-employer/",
+      "checkedOn": "2026-12-26"
+    },
+    {
+      "id": "ssnit-charter",
+      "title": "SSNIT Client Service Charter",
+      "url": "https://www.ssnit.org.gh/wp-content/uploads/2026/09/CLient-Service-Charter-Brochure-_nw.pdf",
+      "checkedOn": "2026-12-26"
+    },
+    {
+      "id": "ssnit-li1989",
+      "title": "Basic National Social Security Scheme Regulations, 2011 (L.I. 1989)",
+      "url": "https://www.brr.gov.gh/acc/registry/docs/BASIC%20NATIONAL%20SOCIAL%20SECURITY%20SCHEME%20REGULATIONS,%202011%20(L.I.%201989).pdf",
+      "checkedOn": "2026-12-26"
+    }
+  ],
+  "items": [
+    {
+      "id": "ssnit_who",
+      "kind": "fact",
+      "label": "Any business with one or more workers must register",
+      "detail": "SSNIT states that any business that employs one or more workers must register with SSNIT, register the employees, and make monthly contributions.",
+      "sourceIds": ["ssnit-employer"],
+      "appliesTo": { "hasStaff": true }
+    },
+    {
+      "id": "ssnit_deadline",
+      "kind": "step",
+      "label": "Register within 30 days of starting operations",
+      "detail": "The Client Service Charter and L.I. 1989 require an employer to register the establishment within 30 days after commencement of operations.",
+      "sourceIds": ["ssnit-charter", "ssnit-li1989"],
+      "appliesTo": { "hasStaff": true },
+      "dependsOn": ["orc_certificate", "assembly_docs"]
+    },
+    {
+      "id": "ssnit_docs",
+      "kind": "document",
+      "label": "Documents SSNIT lists for employer registration",
+      "detail": "SSNIT asks for the Registrar-General registration and certificate, Ghana Card or passport of the employer, Local Authority Certificate (Assembly Permit), Certificate to Commence Business, and Company Code or Regulations. Schools, hospitality businesses and NGOs need the extra certificates named on the same page.",
+      "sourceIds": ["ssnit-employer"],
+      "appliesTo": { "hasStaff": true },
+      "dependsOn": ["orc_certificate"]
+    },
+    {
+      "id": "ssnit_contributions",
+      "kind": "fact",
+      "label": "Monthly contribution split",
+      "detail": "The employer deducts 5.5% from the worker's salary and adds 13%, totalling 18.5%. 13.5% is remitted to SSNIT within 14 days of the following month, and 5% goes to Tier 2.",
+      "sourceIds": ["ssnit-employer", "ssnit-charter"],
+      "appliesTo": { "hasStaff": true }
+    },
+    {
+      "id": "ssnit_fee",
+      "kind": "fee",
+      "label": "Employer registration fee",
+      "detail": "The SSNIT employer registration page checked on 26 December 2026 does not publish a registration fee.",
+      "feeStatus": "not_confirmed",
+      "amountNote": "Not confirmed. Do not treat this as free.",
+      "sourceIds": ["ssnit-employer"],
+      "appliesTo": { "hasStaff": true }
+    }
+  ]
+}

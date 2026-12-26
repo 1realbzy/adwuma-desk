@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "ssnit"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.bundle.js"
+  }
+}

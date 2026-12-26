@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Adwuma Desk helps someone starting a small business in Ghana ask each office what it needs, then checks the answers in code.">
+    <title>Adwuma Desk</title>
+    <meta property="og:title" content="Adwuma Desk">
+    <meta property="og:image" content="/og.jpg">
+    <meta property="og:image:type" content="image/jpeg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="stylesheet" href="/styles.css">
+    <script type="module" src="/site.bundle.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <a class="brand" href="/">Adwuma <span>Desk</span></a>
+      <nav aria-label="Office desks">
+        <a href="/offices/orc/">ORC</a>
+        <a href="/offices/gra/">GRA</a>
+        <a href="/offices/assembly/">Assembly</a>
+        <a href="/offices/ssnit/">SSNIT</a>
+      </nav>
+    </header>
+    <main id="main">
+      <p class="banner">Demo desks based on public office pages. Not a government site. Nothing here files a live application. Fees that could not be sourced are marked not confirmed.</p>
+      <h1>Start a small business in Ghana without guessing the order.</h1>
+      <p class="lede">Tell the desk what kind of business you are starting. It asks each office only after you agree, then checks every answer against that office’s published requirements. Your name, phone, Ghana Card and TIN stay in this browser.</p>
+
+      <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+        <h2 id="assistant-heading">Ask Adwuma Desk</h2>
+        <p>The assistant can read this page, build the plan, and ask an office agent after you agree. This site pays for the default model, so you do not need a key. You can add your own key in AI model settings.</p>
+        <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the form below.</p>
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div class="assistant-panels">
+            <div data-ns-slot="chat"></div>
+            <div data-ns-slot="agents"></div>
+          </div>
+          <div data-ns-slot="settings"></div>
+        </div>
+      </section>
+
+      <div class="layout">
+        <section class="panel" aria-labelledby="form-heading">
+          <h2 id="form-heading">Your business</h2>
+          <form id="business-form">
+            <div class="field">
+              <label for="businessType">Business type</label>
+              <select id="businessType" name="businessType" required>
+                <option value="sole_proprietor">Sole proprietor / business name</option>
+                <option value="company">Company limited by shares</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="sector">Sector</label>
+              <select id="sector" name="sector" required>
+                <option value="retail">Retail</option>
+                <option value="food">Food</option>
+                <option value="services">Services</option>
+                <option value="technology">Technology</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="district">Where the business will operate</label>
+              <select id="district" name="district" required>
+                <option value="accra">Accra (AMA)</option>
+                <option value="other">Another district</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="hasStaff">Will you have staff?</label>
+              <select id="hasStaff" name="hasStaff" required>
+                <option value="no">No</option>
+                <option value="yes">Yes</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="proposedName">Proposed business name (stays on this page)</label>
+              <input id="proposedName" name="proposedName" maxlength="120" autocomplete="off">
+            </div>
+            <fieldset class="private-box">
+              <legend>Private details, kept in this browser</legend>
+              <p class="note">These never go to an office agent. The “What was shared” panel shows the exact outbound text.</p>
+              <div class="field">
+                <label for="fullName">Your name</label>
+                <input id="fullName" name="fullName" maxlength="120" autocomplete="name">
+              </div>
+              <div class="field">
+                <label for="phone">Phone</label>
+                <input id="phone" name="phone" maxlength="40" autocomplete="tel">
+              </div>
+              <div class="field">
+                <label for="ghanaCard">Ghana Card number</label>
+                <input id="ghanaCard" name="ghanaCard" maxlength="40" autocomplete="off">
+              </div>
+              <div class="field">
+                <label for="tin">TIN, if you already have one</label>
+                <input id="tin" name="tin" maxlength="40" autocomplete="off">
+              </div>
+            </fieldset>
+            <div class="row">
+              <button type="submit">Ask the offices</button>
+              <button type="button" class="secondary" id="start-demo">Start a demo application</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel" aria-labelledby="consent-heading">
+          <h2 id="consent-heading">Consent</h2>
+          <p>Each office is asked only after you allow that request. The card names the office and the exact text that would be sent.</p>
+          <ol id="consent-list" class="consent-list"></ol>
+        </section>
+      </div>
+
+      <section class="panel" aria-labelledby="plan-heading">
+        <h2 id="plan-heading">Registration plan</h2>
+        <p id="plan-empty">Fill the form and ask the offices to build the plan.</p>
+        <p id="fee-total" hidden></p>
+        <ol id="plan-list" class="plan-list"></ol>
+      </section>
+
+      <section class="panel" aria-labelledby="verify-heading">
+        <h2 id="verify-heading">Checks against published requirements</h2>
+        <ul id="verdict-list" class="verdict-list"></ul>
+      </section>
+
+      <section class="panel" aria-labelledby="share-heading">
+        <h2 id="share-heading">What was shared</h2>
+        <p>Exact outbound requests from this page. Private fields are stripped before anything is sent.</p>
+        <ul id="share-list" class="share-list" aria-live="polite"></ul>
+      </section>
+    </main>
+    <footer class="site-footer">
+      <p>Open source under Apache-2.0. Office desks: <a href="/offices/orc/agent-manifest.json">ORC manifest</a>, <a href="/agent-manifest.json">desk manifest</a>. Sources were checked on 26 December 2026.</p>
+    </footer>
+
+    <dialog id="sandbox-dialog" aria-labelledby="sandbox-title">
+      <h2 id="sandbox-title">Sandbox confirmation</h2>
+      <p id="sandbox-copy">This is a demo window. Confirming does not file anything with a live government office or API.</p>
+      <div class="row">
+        <button type="button" id="sandbox-confirm">Yes, demo only</button>
+        <button type="button" class="secondary" id="sandbox-decline">No</button>
+      </div>
+    </dialog>
+  </body>
+</html>

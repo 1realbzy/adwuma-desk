@@ -1,0 +1,180 @@
+import { officesFor } from "../domain/applies.js";
+import { buildPlan } from "../domain/plan.js";
+import { publishedReplyFrom, verifyOfficeReply } from "../domain/verify.js";
+import { officeSite } from "../offices/paths.js";
+import { partnerPayloadFrom, partnerRequestText } from "../privacy/strip.js";
+import { businessProfileSchema, privateVisitorSchema, type BusinessProfile, type PrivateVisitor } from "../schema/business.js";
+import { requirementsFileSchema, type RequirementsFile } from "../schema/requirements.js";
+import type { OfficeId } from "../ids.js";
+import { clearChildren, requireElement } from "./dom.js";
+import { deskState } from "./desk-state.js";
+import { confirmSandbox } from "./sandbox.js";
+
+function readForm(): { profile: BusinessProfile; visitor: PrivateVisitor } {
+  const form = requireElement<HTMLFormElement>("#business-form");
+  const data = new FormData(form);
+  const profile = businessProfileSchema.parse({
+    businessType: String(data.get("businessType") ?? ""),
+    sector: String(data.get("sector") ?? ""),
+    district: String(data.get("district") ?? ""),
+    hasStaff: String(data.get("hasStaff") ?? "") === "yes",
+    proposedName: String(data.get("proposedName") ?? "") || undefined,
+  });
+  const visitor = privateVisitorSchema.parse({
+    fullName: String(data.get("fullName") ?? "") || undefined,
+    phone: String(data.get("phone") ?? "") || undefined,
+    ghanaCard: String(data.get("ghanaCard") ?? "") || undefined,
+    tin: String(data.get("tin") ?? "") || undefined,
+  });
+  return { profile, visitor };
+}
+
+async function loadRequirements(officeId: OfficeId): Promise<RequirementsFile> {
+  const site = officeSite(officeId);
+  const response = await fetch(`${site.folder}requirements.json`);
+  if (!response.ok) {
+    throw new Error(`Could not read ${site.brand} requirements.`);
+  }
+  return requirementsFileSchema.parse(await response.json());
+}
+
+function renderShareLog(): void {
+  const list = requireElement("#share-list");
+  clearChildren(list);
+  for (const record of deskState.shareLog.list()) {
+    const item = document.createElement("li");
+    const title = document.createElement("strong");
+    title.textContent = `${record.officeName} · ${record.allowed ? "allowed" : "declined"}`;
+    const body = document.createElement("pre");
+    body.textContent = record.allowed
+      ? JSON.stringify({ origin: record.origin, request: record.requestText, payload: record.payload }, null, 2)
+      : "Nothing was sent.";
+    item.append(title, body);
+    list.append(item);
+  }
+}
+
+function renderPlan(): void {
+  const plan = deskState.plan;
+  const empty = requireElement<HTMLElement>("#plan-empty");
+  const total = requireElement<HTMLElement>("#fee-total");
+  const list = requireElement("#plan-list");
+  const verdicts = requireElement("#verdict-list");
+  clearChildren(list);
+  clearChildren(verdicts);
+  if (!plan) {
+    empty.hidden = false;
+    total.hidden = true;
+    return;
+  }
+  empty.hidden = true;
+  total.hidden = false;
+  total.textContent = `Confirmed fees in the starting total: GHS ${plan.fees.confirmedTotalGhs.toFixed(2)}. ${plan.fees.unconfirmedCount} fee(s) not confirmed. ${plan.fees.conflictCount} fee(s) have conflicting official sources.`;
+  for (const step of plan.steps) {
+    const item = document.createElement("li");
+    const title = document.createElement("strong");
+    title.textContent = `${step.order}. ${step.title}`;
+    const detail = document.createElement("p");
+    detail.textContent = step.detail;
+    item.append(title, detail);
+    list.append(item);
+  }
+  for (const verdict of plan.verdicts) {
+    const item = document.createElement("li");
+    const badge = document.createElement("span");
+    badge.className = `badge ${verdict.verdict}`;
+    badge.textContent = verdict.verdict.replace("_", " ");
+    const text = document.createElement("span");
+    text.textContent = ` ${verdict.label}: published “${verdict.publishedDetail}”${verdict.agentDetail ? `; office answer “${verdict.agentDetail}”` : ""}`;
+    item.append(badge, text);
+    verdicts.append(item);
+  }
+}
+
+async function askOffice(officeId: OfficeId, profile: BusinessProfile): Promise<boolean> {
+  const site = officeSite(officeId);
+  const payload = partnerPayloadFrom(profile);
+  const requestText = partnerRequestText(payload);
+  const list = requireElement("#consent-list");
+  const item = document.createElement("li");
+  const heading = document.createElement("p");
+  heading.textContent = `${site.brand} (${location.origin}${site.folder}) asks to receive:`;
+  const request = document.createElement("pre");
+  request.textContent = requestText;
+  const allow = document.createElement("button");
+  allow.type = "button";
+  allow.textContent = `Allow ${site.brand}`;
+  const deny = document.createElement("button");
+  deny.type = "button";
+  deny.className = "secondary";
+  deny.textContent = "Decline";
+  item.append(heading, request, allow, deny);
+  list.append(item);
+  item.scrollIntoView({ block: "center" });
+  allow.focus();
+
+  const allowed = await new Promise<boolean>((resolve) => {
+    allow.addEventListener("click", () => resolve(true), { once: true });
+    deny.addEventListener("click", () => resolve(false), { once: true });
+  });
+  allow.disabled = true;
+  deny.disabled = true;
+  deskState.consents[officeId] = allowed;
+  deskState.shareLog.add({
+    officeId,
+    officeName: site.brand,
+    origin: `${location.origin}${site.folder}`,
+    allowed,
+    payload: allowed ? payload : null,
+    requestText: allowed ? requestText : null,
+    at: new Date().toISOString(),
+  });
+  renderShareLog();
+  return allowed;
+}
+
+export async function runDeskQuery(): Promise<void> {
+  const { profile, visitor } = readForm();
+  deskState.profile = profile;
+  deskState.visitor = visitor;
+  deskState.shareLog.clear();
+  deskState.plan = null;
+  clearChildren(requireElement("#consent-list"));
+  renderShareLog();
+  renderPlan();
+
+  const files: RequirementsFile[] = [];
+  const verdicts = [];
+  for (const officeId of officesFor(profile)) {
+    const allowed = await askOffice(officeId, profile);
+    if (!allowed) {
+      continue;
+    }
+    const requirements = await loadRequirements(officeId);
+    deskState.requirements[officeId] = requirements;
+    files.push(requirements);
+    const reply = publishedReplyFrom(requirements, profile);
+    verdicts.push(...verifyOfficeReply(requirements, reply, profile));
+  }
+  deskState.plan = buildPlan(files, profile, verdicts);
+  renderPlan();
+}
+
+export async function startDemoFiling(): Promise<boolean> {
+  const accepted = await confirmSandbox(
+    "Sandbox confirmation: this starts a demo application on Adwuma Desk only. It does not call a live ORC, GRA, assembly or SSNIT system.",
+  );
+  deskState.demoStarted = accepted;
+  return accepted;
+}
+
+export function mountDeskApp(): void {
+  const form = requireElement<HTMLFormElement>("#business-form");
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void runDeskQuery();
+  });
+  requireElement("#start-demo").addEventListener("click", () => {
+    void startDemoFiling();
+  });
+}

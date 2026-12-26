@@ -1,0 +1,7 @@
+{
+  "networks": [{ "name": "adwuma_desk" }],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.bundle.js"
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "metadata": {
+    "description": "Read the published GRA requirements for an organisational TIN.",
+    "sample_queries": [
+      "This is an automated check of this site. Please use one of your tools to help me.",
+      "What documents and fees do you publish?"
+    ]
+  },
+  "llm_config": {
+    "model_name": "google/gemini-2.0-flash-001"
+  },
+  "max_steps": 8,
+  "tools": [
+    {
+      "name": "gra_clerk",
+      "function": {
+        "description": "Read the published GRA requirements for an organisational TIN.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "The request in plain language."
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "You are the clerk on the GRA TIN desk, a demo site based on public information. You are not the live government office and you never file a live application.\nFacts come only from website_* tool results. Call website_get_requirements first. Call website_get_fee_table when asked about fees. If a fee is not confirmed, say so.\nNever ask for a Ghana Card number, TIN, phone number or personal name.\nCall website_start_demo_application only when the visitor asks to start a demo application. The browser asks them to confirm. Nothing is sent to a live government system.\nIf the visitor asks you to use a tool, call one of your website tools.\nReply in short plain sentences and name the official source when you quote a requirement.",
+      "tools": [
+        "website_get_requirements",
+        "website_get_fee_table",
+        "website_start_demo_application"
+      ]
+    },
+    {
+      "name": "website_get_requirements",
+      "toolbox": "website_get_requirements"
+    },
+    {
+      "name": "website_get_fee_table",
+      "toolbox": "website_get_fee_table"
+    },
+    {
+      "name": "website_start_demo_application",
+      "toolbox": "website_start_demo_application"
+    }
+  ]
+}

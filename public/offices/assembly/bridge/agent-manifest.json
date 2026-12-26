@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "assembly"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.bundle.js"
+  }
+}

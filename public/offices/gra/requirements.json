@@ -1,0 +1,67 @@
+{
+  "officeId": "gra",
+  "officeName": "GRA TIN desk",
+  "demoNotice": "Demo office site modelled on public Ghana Revenue Authority TIN pages. Not an official government site. Nothing here issues a live TIN.",
+  "checkedOn": "2026-12-26",
+  "sources": [
+    {
+      "id": "gra-tin",
+      "title": "GRA Taxpayer Identification Number",
+      "url": "https://gra.gov.gh/tin/",
+      "checkedOn": "2026-12-26"
+    },
+    {
+      "id": "gra-tax-reg",
+      "title": "GRA Tax Registration",
+      "url": "https://gra.gov.gh/domestic-tax/tax-registration/",
+      "checkedOn": "2026-12-26"
+    },
+    {
+      "id": "gra-tin-faq",
+      "title": "GRA TIN FAQ",
+      "url": "https://gra.gov.gh/tin/tin-faq/",
+      "checkedOn": "2026-12-26"
+    }
+  ],
+  "items": [
+    {
+      "id": "gra_individual_pin",
+      "kind": "fact",
+      "label": "Individual TIN is the Ghana Card PIN",
+      "detail": "From 1 April 2021 the Ghana Card PIN is the Taxpayer Identification Number for individual taxpayers only.",
+      "sourceIds": ["gra-tin"]
+    },
+    {
+      "id": "gra_org_after_orc",
+      "kind": "step",
+      "label": "Register the organisation for a TIN after ORC registration",
+      "detail": "Organisations can register for TIN only after they have been registered at the Registrar General's Department. GRA's TIN Centre is co-located at the RGD premises.",
+      "sourceIds": ["gra-tin", "gra-tin-faq"],
+      "dependsOn": ["orc_certificate"]
+    },
+    {
+      "id": "gra_org_types",
+      "kind": "fact",
+      "label": "Which organisations need an organisational TIN",
+      "detail": "Organisational TIN registration applies to business names, companies limited by shares, companies limited by guarantee, external companies, partnerships and subsidiary business names.",
+      "sourceIds": ["gra-tin"]
+    },
+    {
+      "id": "gra_docs",
+      "kind": "document",
+      "label": "Documents GRA lists for business tax registration",
+      "detail": "GRA lists the certificate of incorporation or business registration, Ghana Card of the business owner(s) or director(s), business location details, and financial statements. Specific documents may vary.",
+      "sourceIds": ["gra-tax-reg"],
+      "dependsOn": ["gra_org_after_orc"]
+    },
+    {
+      "id": "gra_tin_fee",
+      "kind": "fee",
+      "label": "Organisational TIN fee",
+      "detail": "The GRA TIN and tax registration pages checked on 26 December 2026 do not publish a fee for issuing an organisational TIN.",
+      "feeStatus": "not_confirmed",
+      "amountNote": "Not confirmed. Do not treat this as free.",
+      "sourceIds": ["gra-tin", "gra-tax-reg"]
+    }
+  ]
+}

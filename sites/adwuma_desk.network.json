@@ -1,0 +1,59 @@
+{
+  "metadata": {
+    "description": "Plan the offices, papers and published fees for starting a small business in Ghana.",
+    "sample_queries": [
+      "This is an automated check of this site. Please use one of your tools to help me.",
+      "I want to start a sole proprietorship in Accra with no staff. What do I need?"
+    ]
+  },
+  "llm_config": {
+    "model_name": "google/gemini-2.0-flash-001"
+  },
+  "max_steps": 12,
+  "tools": [
+    {
+      "name": "adwuma_planner",
+      "function": {
+        "description": "Helps a visitor plan Ghana small-business registration by reading this desk and asking office agents after consent.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": { "type": "string", "description": "The visitor request in plain language." }
+          },
+          "required": ["request"]
+        }
+      },
+      "instructions": "You are the planner on Adwuma Desk, a demo site that helps someone start a small business in Ghana. This is not a government site and it never files a live application.\nFacts come only from website_* tool results, partner replies, and this conversation. Do not invent fees, documents or order.\nNever ask for a Ghana Card number, TIN, phone number or personal name. Those stay on this page.\nHow to work:\n- First call website_get_desk_state.\n- Then call website_build_registration_plan so the page can compute fees and order in code.\n- If the visitor asks you to check an office answer, call website_verify_office_reply.\n- Ask an office partner only after the visitor has agreed on this page. Keep partner requests shorter than 140 characters. Send only business type, sector, district and whether there is staff.\n- Call website_start_demo_filing only when the visitor asks to start a demo application. The browser asks them to confirm. Nothing is filed with a live office.\n- If a tool is refused or cancelled, say so and do not retry unless asked.\nReply in short plain sentences. Name the official source when you quote a fee.",
+      "tools": [
+        "website_get_desk_state",
+        "website_build_registration_plan",
+        "website_verify_office_reply",
+        "website_start_demo_filing",
+        "requirements_checker",
+        "__ORIGIN__/offices/orc/orc_registrar",
+        "__ORIGIN__/offices/gra/gra_tin",
+        "__ORIGIN__/offices/assembly/assembly_permit",
+        "__ORIGIN__/offices/ssnit/ssnit_employer"
+      ]
+    },
+    {
+      "name": "requirements_checker",
+      "function": {
+        "description": "Checks an office reply against that office's published requirements file.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": { "type": "string", "description": "Which office reply to check." }
+          },
+          "required": ["request"]
+        }
+      },
+      "instructions": "You check office answers against published requirements. Call website_verify_office_reply. Report verified, conflicting, missing or not confirmed. Do not invent a verdict.",
+      "tools": ["website_verify_office_reply", "website_get_desk_state"]
+    },
+    { "name": "website_get_desk_state", "toolbox": "website_get_desk_state" },
+    { "name": "website_build_registration_plan", "toolbox": "website_build_registration_plan" },
+    { "name": "website_verify_office_reply", "toolbox": "website_verify_office_reply" },
+    { "name": "website_start_demo_filing", "toolbox": "website_start_demo_filing" }
+  ]
+}
