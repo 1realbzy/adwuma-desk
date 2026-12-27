@@ -251,6 +251,74 @@ async function developerButtonFitsHeader(page: Page): Promise<boolean> {
   });
 }
 
+function parseCssColor(value: string): { r: number; g: number; b: number; a: number } {
+  const match = value.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([0-9.]+))?\)/);
+  if (!match) {
+    throw new Error(`Unsupported color: ${value}`);
+  }
+  return {
+    r: Number(match[1]),
+    g: Number(match[2]),
+    b: Number(match[3]),
+    a: match[4] === undefined ? 1 : Number(match[4]),
+  };
+}
+
+function relativeLuminance(color: { r: number; g: number; b: number }): number {
+  const channel = (value: number) => {
+    const scaled = value / 255;
+    return scaled <= 0.03928 ? scaled / 12.92 : ((scaled + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(color.r) + 0.7152 * channel(color.g) + 0.0722 * channel(color.b);
+}
+
+function contrastRatio(foreground: string, background: string): number {
+  const fg = parseCssColor(foreground);
+  const bg = parseCssColor(background);
+  const painted = {
+    r: Math.round(bg.r * bg.a + 0 * (1 - bg.a)),
+    g: Math.round(bg.g * bg.a + 0 * (1 - bg.a)),
+    b: Math.round(bg.b * bg.a + 0 * (1 - bg.a)),
+  };
+  const lighter = Math.max(relativeLuminance(fg), relativeLuminance(painted));
+  const darker = Math.min(relativeLuminance(fg), relativeLuminance(painted));
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+test("developer panel keeps dark readable agent nodes and execution log rows", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#ns-input")).toBeVisible();
+  await page.getByRole("button", { name: "Sole proprietorship in Accra" }).click();
+  await expect(page.locator("#ns-msgs")).toContainText("sole proprietorship in Accra", { timeout: 15000 });
+  await page.locator("#ns-devtoggle").click();
+  await expect(page.locator("#agent-app .ns-dev")).toBeVisible();
+  await expect(page.locator("#agent-app .ns-tbox").first()).toBeVisible();
+  await expect(page.locator("#agent-app .ns-row").first()).toBeVisible({ timeout: 20000 });
+
+  const samples = await page.evaluate(() => {
+    const nodes = [...document.querySelectorAll("#agent-app .ns-tbox, #agent-app .ns-row")];
+    return nodes.map((node) => {
+      const style = getComputedStyle(node);
+      return {
+        label: node.className,
+        color: style.color,
+        background: style.backgroundColor,
+      };
+    });
+  });
+  expect(samples.length).toBeGreaterThan(1);
+  for (const sample of samples) {
+    const background = parseCssColor(sample.background);
+    const paintedLuminance = relativeLuminance({
+      r: Math.round(background.r * background.a),
+      g: Math.round(background.g * background.a),
+      b: Math.round(background.b * background.a),
+    });
+    expect(paintedLuminance, `${sample.label} background stayed light: ${sample.background}`).toBeLessThan(0.45);
+    expect(contrastRatio(sample.color, sample.background), `${sample.label} text is hard to read`).toBeGreaterThanOrEqual(3);
+  }
+});
+
 test("developer button stays fully inside the chat header", async ({ page }) => {
   for (const viewport of [
     { width: 1440, height: 1000 },
