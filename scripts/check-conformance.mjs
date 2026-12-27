@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import path from "node:path";
 
-const checker = path.resolve("vendor/conformance/check_site.mjs");
+const checker = path.resolve("conformance/check_site.mjs");
 const sites = [
   "http://127.0.0.1:3000/",
   "http://127.0.0.1:3000/offices/orc/",
