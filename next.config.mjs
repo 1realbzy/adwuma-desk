@@ -13,7 +13,8 @@ const nextConfig = {
   skipTrailingSlashRedirect: true,
   async headers() {
     return [
-      { source: "/:path*", headers: cors },
+      { source: "/", headers: cors },
+      { source: "/:path((?!router/).*)", headers: cors },
       { source: "/runtime/sandbox-worker.js", headers: sandboxCsp },
       { source: "/offices/:office/runtime/sandbox-worker.js", headers: sandboxCsp },
     ];

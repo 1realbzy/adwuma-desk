@@ -9,6 +9,8 @@ let dayStamp = "";
 let dayCount = 0;
 let dayTokens = 0;
 
+const MAX_TRACKED_IPS = 4_000;
+
 export type RateLimitConfig = {
   perIpPerHour: number;
   perDay: number;
@@ -29,15 +31,63 @@ function todayStamp(now: Date): string {
   return now.toISOString().slice(0, 10);
 }
 
-export function clientIp(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) {
-      return first;
+function pruneBuckets(now: number): void {
+  for (const [ip, bucket] of ipBuckets) {
+    if (bucket.resetAt <= now) {
+      ipBuckets.delete(ip);
     }
   }
-  return request.headers.get("x-real-ip") ?? "local";
+  if (ipBuckets.size <= MAX_TRACKED_IPS) {
+    return;
+  }
+  const overflow = ipBuckets.size - MAX_TRACKED_IPS;
+  let removed = 0;
+  for (const ip of ipBuckets.keys()) {
+    ipBuckets.delete(ip);
+    removed += 1;
+    if (removed >= overflow) {
+      break;
+    }
+  }
+}
+
+function usableAddress(value: string): boolean {
+  return value.length > 0 && value.length <= 64 && !value.includes(" ");
+}
+
+export function clientIp(request: Request): string {
+  const stamped = request.headers.get("x-adwuma-client-ip")?.trim() ?? "";
+  if (usableAddress(stamped)) {
+    return stamped;
+  }
+  const realIp = request.headers.get("x-real-ip")?.trim() ?? "";
+  if (usableAddress(realIp)) {
+    return realIp;
+  }
+  return "local";
+}
+
+export function nearestForwardedAddress(request: Request): string {
+  const realIp = request.headers.get("x-real-ip")?.trim() ?? "";
+  if (usableAddress(realIp)) {
+    return realIp;
+  }
+  const forwarded = request.headers.get("x-forwarded-for");
+  if (forwarded) {
+    const hops = forwarded
+      .split(",")
+      .map((hop) => hop.trim())
+      .filter((hop) => usableAddress(hop));
+    const nearest = hops.at(-1);
+    if (nearest) {
+      return nearest;
+    }
+  }
+  return "local";
+}
+
+export function trackedIpCount(): number {
+  return ipBuckets.size;
 }
 
 export function checkRateLimit(
@@ -46,6 +96,8 @@ export function checkRateLimit(
   limits: RateLimitConfig = DEFAULT_LIMITS,
   now = Date.now(),
 ): { ok: true } | { ok: false; reason: string } {
+  pruneBuckets(now);
+
   const day = todayStamp(new Date(now));
   if (day !== dayStamp) {
     dayStamp = day;

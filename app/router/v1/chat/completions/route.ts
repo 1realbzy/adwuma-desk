@@ -1,7 +1,7 @@
 import { handleChatCompletions, optionsResponse } from "../../../../../server/router";
 
-export async function OPTIONS(): Promise<Response> {
-  return optionsResponse();
+export async function OPTIONS(request: Request): Promise<Response> {
+  return optionsResponse(request);
 }
 
 export async function POST(request: Request): Promise<Response> {

@@ -76,18 +76,37 @@ test("published manifests stay on the public origin and the router does not redi
     },
   });
   expect(options.status()).toBe(204);
-  expect(options.headers()["access-control-allow-origin"]).toBe("*");
+  expect(options.headers()["access-control-allow-origin"]).toBe("http://127.0.0.1:3000");
   expect(options.headers()["location"]).toBeUndefined();
+
+  const home = await request.get("/");
+  const sessionCookie = (home.headers()["set-cookie"] ?? "").split(";")[0] ?? "";
+  expect(sessionCookie.startsWith("adwuma_router=")).toBe(true);
 
   const post = await request.fetch("/router/v1/chat/completions", {
     method: "POST",
     maxRedirects: 0,
-    headers: { "content-type": "application/json" },
+    headers: {
+      "content-type": "application/json",
+      origin: "http://127.0.0.1:3000",
+      cookie: sessionCookie,
+      "sec-fetch-site": "same-origin",
+    },
     data: { messages: [{ role: "user", content: "hello" }], stream: false },
   });
   expect(post.status()).toBe(200);
-  expect(post.headers()["access-control-allow-origin"]).toBe("*");
+  expect(post.headers()["access-control-allow-origin"]).toBe("http://127.0.0.1:3000");
   expect(post.headers()["location"]).toBeUndefined();
+
+  const foreign = await request.fetch("/router/v1/chat/completions", {
+    method: "OPTIONS",
+    maxRedirects: 0,
+    headers: {
+      Origin: "https://evil.example",
+      "Access-Control-Request-Method": "POST",
+    },
+  });
+  expect(foreign.headers()["access-control-allow-origin"]).toBeUndefined();
 });
 
 test("starter scenario fills the form and sends a prompt to the live chat", async ({ page }) => {

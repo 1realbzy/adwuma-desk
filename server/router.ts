@@ -1,6 +1,6 @@
 import { chatCompletionsRequestSchema, type ChatCompletionsRequest } from "../src/schema/router";
-import { corsHeaders } from "./origin";
 import { checkRateLimit, clientIp } from "./rate-limit";
+import { routerCallerAllowed, routerCorsHeaders } from "./router-session";
 
 export const DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b";
 
@@ -53,9 +53,9 @@ export function publisherModelChain(): string[] {
   return groqModelChain();
 }
 
-function sseHeaders(): HeadersInit {
+function sseHeaders(request: Request): HeadersInit {
   return {
-    ...corsHeaders("text/event-stream; charset=utf-8"),
+    ...routerCorsHeaders(request, "text/event-stream; charset=utf-8"),
     "Cache-Control": "no-cache, no-transform",
   };
 }
@@ -94,18 +94,23 @@ function streamBody(content: string, model: string): string {
   return `data: ${JSON.stringify(chunk)}\n\ndata: ${JSON.stringify(done)}\n\ndata: [DONE]\n\n`;
 }
 
-export function allowanceResponse(stream: boolean, model: string, message = ALLOWANCE_MESSAGE): Response {
+export function allowanceResponse(
+  request: Request,
+  stream: boolean,
+  model: string,
+  message = ALLOWANCE_MESSAGE,
+): Response {
   if (stream) {
-    return new Response(streamBody(message, model), { status: 200, headers: sseHeaders() });
+    return new Response(streamBody(message, model), { status: 200, headers: sseHeaders(request) });
   }
   return new Response(JSON.stringify(completionPayload(message, model)), {
     status: 200,
-    headers: corsHeaders("application/json; charset=utf-8"),
+    headers: routerCorsHeaders(request, "application/json; charset=utf-8"),
   });
 }
 
-export function optionsResponse(): Response {
-  return new Response(null, { status: 204, headers: corsHeaders("text/plain; charset=utf-8") });
+export function optionsResponse(request: Request): Response {
+  return new Response(null, { status: 204, headers: routerCorsHeaders(request, "text/plain; charset=utf-8") });
 }
 
 async function discardBody(response: Response): Promise<void> {
@@ -124,6 +129,7 @@ type UpstreamTarget = {
 };
 
 async function tryProvider(
+  request: Request,
   target: UpstreamTarget,
   body: ChatCompletionsRequest,
   stream: boolean,
@@ -158,7 +164,7 @@ async function tryProvider(
         const contentType = stream ? "text/event-stream; charset=utf-8" : "application/json; charset=utf-8";
         return new Response(upstream.body, {
           status: 200,
-          headers: corsHeaders(contentType),
+          headers: routerCorsHeaders(request, contentType),
         });
       }
 
@@ -175,35 +181,60 @@ export async function handleChatCompletions(request: Request): Promise<Response>
   const displayModel = models[0] ?? DEFAULT_GROQ_MODEL;
   const raw = await request.text();
   if (raw.length > MAX_BODY_BYTES) {
-    return allowanceResponse(true, displayModel, "That request is too large for the free router. Shorten it, or add your own key in AI model settings.");
+    return allowanceResponse(
+      request,
+      true,
+      displayModel,
+      "That request is too large for the free router. Shorten it, or add your own key in AI model settings.",
+    );
   }
 
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw) as unknown;
   } catch {
-    return allowanceResponse(false, displayModel, "The router could not read that request. Try again, or add your own key in AI model settings.");
+    return allowanceResponse(
+      request,
+      false,
+      displayModel,
+      "The router could not read that request. Try again, or add your own key in AI model settings.",
+    );
   }
 
   const body = chatCompletionsRequestSchema.safeParse(parsed);
   if (!body.success) {
-    return allowanceResponse(false, displayModel, "The router needs a chat messages list. Try again, or add your own key in AI model settings.");
+    return allowanceResponse(
+      request,
+      false,
+      displayModel,
+      "The router needs a chat messages list. Try again, or add your own key in AI model settings.",
+    );
   }
 
   const stream = body.data.stream !== false;
+  if (!(await routerCallerAllowed(request))) {
+    return allowanceResponse(
+      request,
+      stream,
+      displayModel,
+      "This free model is available from Adwuma Desk. Open the site to continue, or add your own key in AI model settings.",
+    );
+  }
+
   const groqKey = process.env.GROQ_API_KEY?.trim() ?? "";
   const openRouterKey = process.env.OPENROUTER_API_KEY?.trim() ?? "";
   if (!groqKey && !openRouterKey) {
-    return allowanceResponse(stream, displayModel);
+    return allowanceResponse(request, stream, displayModel);
   }
 
   const limit = checkRateLimit(clientIp(request), MAX_TOKENS);
   if (!limit.ok) {
-    return allowanceResponse(stream, displayModel, limit.reason);
+    return allowanceResponse(request, stream, displayModel, limit.reason);
   }
 
   if (groqKey) {
     const groqReply = await tryProvider(
+      request,
       { url: GROQ_URL, key: groqKey, models: groqModelChain(), extraHeaders: {} },
       body.data,
       stream,
@@ -215,6 +246,7 @@ export async function handleChatCompletions(request: Request): Promise<Response>
 
   if (openRouterKey) {
     const openRouterReply = await tryProvider(
+      request,
       {
         url: OPENROUTER_URL,
         key: openRouterKey,
@@ -233,19 +265,26 @@ export async function handleChatCompletions(request: Request): Promise<Response>
   }
 
   return allowanceResponse(
+    request,
     stream,
     displayModel,
     "The free model could not answer just now. Add your own key in AI model settings, or try again later.",
   );
 }
 
-export function modelsResponse(): Response {
+export async function modelsResponse(request: Request): Promise<Response> {
+  if (!(await routerCallerAllowed(request))) {
+    return new Response(JSON.stringify({ error: "Open Adwuma Desk to list the free models." }), {
+      status: 401,
+      headers: routerCorsHeaders(request, "application/json; charset=utf-8"),
+    });
+  }
   const models = publisherModelChain();
   return new Response(
     JSON.stringify({
       object: "list",
       data: models.map((id) => ({ id, object: "model" })),
     }),
-    { status: 200, headers: corsHeaders("application/json; charset=utf-8") },
+    { status: 200, headers: routerCorsHeaders(request, "application/json; charset=utf-8") },
   );
 }

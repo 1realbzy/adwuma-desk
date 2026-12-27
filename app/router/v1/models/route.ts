@@ -1,9 +1,9 @@
 import { modelsResponse, optionsResponse } from "../../../../server/router";
 
-export async function OPTIONS(): Promise<Response> {
-  return optionsResponse();
+export async function OPTIONS(request: Request): Promise<Response> {
+  return optionsResponse(request);
 }
 
-export async function GET(): Promise<Response> {
-  return modelsResponse();
+export async function GET(request: Request): Promise<Response> {
+  return modelsResponse(request);
 }
