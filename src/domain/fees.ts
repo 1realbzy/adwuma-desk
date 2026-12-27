@@ -8,6 +8,7 @@ export type FeeLine = {
   label: string;
   amountGhs: number | null;
   status: "confirmed" | "not_confirmed" | "conflicting_sources";
+  optional: boolean;
   sourceIds: string[];
   note: string;
 };
@@ -15,9 +16,18 @@ export type FeeLine = {
 export type FeeSummary = {
   lines: FeeLine[];
   confirmedTotalGhs: number;
+  confirmedStandardFeesGhs: number;
+  optionalVipFeesGhs: number;
   unconfirmedCount: number;
   conflictCount: number;
 };
+
+export function isOptionalVipFee(item: { id: string; label: string; optional?: boolean | undefined }): boolean {
+  if (item.optional === true) {
+    return true;
+  }
+  return item.id.includes("vip") || /vip|prestige/i.test(item.label);
+}
 
 export function computeFees(files: RequirementsFile[], profile: BusinessProfile): FeeSummary {
   const lines: FeeLine[] = [];
@@ -36,20 +46,26 @@ export function computeFees(files: RequirementsFile[], profile: BusinessProfile)
         label: item.label,
         amountGhs: item.amountGhs ?? null,
         status,
+        optional: isOptionalVipFee(item),
         sourceIds: item.sourceIds,
         note: item.amountNote ?? item.detail,
       });
     }
   }
 
-  let confirmedTotalGhs = 0;
+  let confirmedStandardFeesGhs = 0;
+  let optionalVipFeesGhs = 0;
   let unconfirmedCount = 0;
   let conflictCount = 0;
   for (const line of lines) {
     switch (line.status) {
       case "confirmed":
         if (line.amountGhs !== null) {
-          confirmedTotalGhs += line.amountGhs;
+          if (line.optional) {
+            optionalVipFeesGhs += line.amountGhs;
+          } else {
+            confirmedStandardFeesGhs += line.amountGhs;
+          }
         }
         break;
       case "not_confirmed":
@@ -57,8 +73,8 @@ export function computeFees(files: RequirementsFile[], profile: BusinessProfile)
         break;
       case "conflicting_sources":
         conflictCount += 1;
-        if (line.amountGhs !== null) {
-          confirmedTotalGhs += line.amountGhs;
+        if (line.optional && line.amountGhs !== null) {
+          optionalVipFeesGhs += line.amountGhs;
         }
         break;
       default: {
@@ -68,5 +84,12 @@ export function computeFees(files: RequirementsFile[], profile: BusinessProfile)
     }
   }
 
-  return { lines, confirmedTotalGhs, unconfirmedCount, conflictCount };
+  return {
+    lines,
+    confirmedTotalGhs: confirmedStandardFeesGhs,
+    confirmedStandardFeesGhs,
+    optionalVipFeesGhs,
+    unconfirmedCount,
+    conflictCount,
+  };
 }

@@ -349,14 +349,32 @@ nav a:hover, nav a[aria-current="page"] {
   flex-direction: column;
 }
 #agent-app .ns-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  min-width: 0;
+  max-width: 100%;
   padding: 14px 16px 10px;
   border-bottom: 1px solid var(--line);
   background: transparent;
-  flex-wrap: wrap;
-  gap: 8px;
 }
-#agent-app .ns-title { font-weight: 500; font-size: 1.05rem; min-width: 0; color: var(--fg); }
-#agent-app .ns-llmbadge { white-space: nowrap; }
+#agent-app .ns-header > * { min-width: 0; max-width: 100%; }
+#agent-app .ns-title {
+  flex: 1 1 8rem;
+  font-weight: 500;
+  font-size: 1.05rem;
+  min-width: 0;
+  color: var(--fg);
+}
+#agent-app .ns-llmbadge {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  margin-left: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 #agent-app .assistant-panels {
   display: grid;
   grid-template-columns: minmax(0, 1.45fr) minmax(220px, 0.7fr);
@@ -371,6 +389,39 @@ nav a:hover, nav a[aria-current="page"] {
   color: var(--fg);
 }
 #agent-app .ns-msg.user { background: var(--fg); color: #000; }
+#agent-app .ns-msg,
+.ns-msg {
+  min-width: 0;
+  max-width: 100%;
+}
+#agent-app .ns-msg .ns-table-scroll,
+.ns-msg .ns-table-scroll {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+#agent-app .ns-msg table,
+.ns-msg table {
+  display: block;
+  overflow-x: auto;
+  max-width: 100%;
+  width: max-content;
+  border-collapse: collapse;
+}
+#agent-app .ns-msg th,
+#agent-app .ns-msg td,
+.ns-msg th,
+.ns-msg td {
+  padding: 6px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  white-space: nowrap;
+  vertical-align: top;
+}
+#agent-app .ns-msg th,
+.ns-msg th {
+  font-weight: 500;
+  background: rgba(255, 255, 255, 0.04);
+}
 #agent-app .ns-inputbar { background: var(--surface); padding: 12px; border-top: 1px solid var(--line); }
 #agent-app .ns-inputbar input, #agent-app #ns-input {
   height: 40px;
@@ -405,6 +456,9 @@ nav a:hover, nav a[aria-current="page"] {
 }
 #agent-app .ns-agents h3 { text-transform: none; letter-spacing: 0; font-weight: 500; }
 #agent-app .ns-devtoggle {
+  flex: 0 0 auto;
+  min-width: max-content;
+  white-space: nowrap;
   border-radius: 999px;
   border: 1px solid var(--line);
   color: var(--fg-2);
@@ -489,6 +543,7 @@ nav a:hover, nav a[aria-current="page"] {
 }
 .metric span { display: block; color: var(--fg-2); font-size: 0.78rem; font-weight: 500; }
 .metric strong { font-size: 1.15rem; font-weight: 500; }
+.optional-fee { margin: 0 0 12px; color: var(--fg-2); font-size: 0.92rem; }
 .summary-list { list-style: none; padding: 0; margin: 0; }
 .summary-list li { padding: 8px 0; border-top: 1px solid var(--line); color: var(--fg-2); }
 
@@ -649,6 +704,7 @@ dialog::backdrop { background: rgb(0 0 0 / 0.72); }
   #agent-app { min-height: 460px; }
   #agent-app .ns-header { align-items: flex-start; }
   #agent-app .ns-llmbadge { margin-left: 0; white-space: normal; }
+  #agent-app .ns-devtoggle { margin-left: 0; }
   #agent-app .ns-title { font-size: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) {

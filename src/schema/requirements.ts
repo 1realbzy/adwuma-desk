@@ -32,6 +32,7 @@ export const requirementItemSchema = z.object({
   amountGhs: z.number().nonnegative().optional(),
   amountNote: z.string().optional(),
   feeStatus: feeStatusSchema.optional(),
+  optional: z.boolean().optional(),
   sourceIds: z.array(z.string().min(1)).min(1),
   dependsOn: z.array(z.string().min(1)).optional(),
   appliesTo: appliesToSchema.optional(),

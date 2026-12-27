@@ -43,9 +43,21 @@ describe("requirements and verification", () => {
   it("computes confirmed ORC fees and leaves unsourced fees out of the total", () => {
     const files = [loadRequirements("orc"), loadRequirements("gra"), loadRequirements("assembly")];
     const fees = computeFees(files, soleAccra);
-    expect(fees.confirmedTotalGhs).toBe(30 + 130 + 520);
+    expect(fees.confirmedStandardFeesGhs).toBe(30 + 130);
+    expect(fees.confirmedTotalGhs).toBe(160);
+    expect(fees.optionalVipFeesGhs).toBe(520);
+    expect(fees.lines.some((line) => line.itemId === "orc_sole_vip" && line.optional)).toBe(true);
     expect(fees.unconfirmedCount).toBeGreaterThan(0);
     expect(fees.conflictCount).toBe(1);
+  });
+
+  it("keeps the optional company VIP fee out of the standard confirmed total", () => {
+    const files = [loadRequirements("orc"), loadRequirements("gra"), loadRequirements("assembly"), loadRequirements("ssnit")];
+    const fees = computeFees(files, { ...soleAccra, businessType: "company", hasStaff: true });
+    expect(fees.confirmedStandardFeesGhs).toBe(30 + 585);
+    expect(fees.optionalVipFeesGhs).toBe(1300);
+    expect(fees.confirmedTotalGhs).toBe(615);
+    expect(fees.lines.find((line) => line.itemId === "orc_company_vip")?.optional).toBe(true);
   });
 
   it("orders ORC before GRA before the assembly, and adds SSNIT only with staff", () => {

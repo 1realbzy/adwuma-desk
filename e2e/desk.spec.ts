@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 test("desk loads, keeps chat visible, and builds a plan after consent", async ({ page }) => {
@@ -229,6 +229,109 @@ test("desk and office pages stay within the viewport and log no console errors",
     });
   }
   expect(errors).toEqual([]);
+});
+
+async function developerButtonFitsHeader(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const header = document.querySelector("#agent-app .ns-header");
+    const button = document.querySelector("#ns-devtoggle");
+    if (!(header instanceof HTMLElement) || !(button instanceof HTMLElement)) {
+      return false;
+    }
+    const headerBox = header.getBoundingClientRect();
+    const buttonBox = button.getBoundingClientRect();
+    return (
+      buttonBox.width > 0
+      && buttonBox.height > 0
+      && buttonBox.left >= headerBox.left - 0.5
+      && buttonBox.right <= headerBox.right + 0.5
+      && buttonBox.top >= headerBox.top - 0.5
+      && buttonBox.bottom <= headerBox.bottom + 0.5
+    );
+  });
+}
+
+test("developer button stays fully inside the chat header", async ({ page }) => {
+  for (const viewport of [
+    { width: 1440, height: 1000 },
+    { width: 1280, height: 800 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+    await expect(page.locator("#ns-devtoggle")).toBeVisible();
+    await page.evaluate(() => {
+      const badge = document.querySelector("#agent-app .ns-llmbadge");
+      if (badge) {
+        badge.textContent = "LLM active (requested: openai/gpt-oss-120b)";
+      }
+    });
+    expect(await developerButtonFitsHeader(page), `Developer button clipped at ${viewport.width}x${viewport.height}`).toBe(true);
+  }
+});
+
+test("chat markdown tables scroll inside the message", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await expect(page.locator("#ns-msgs .ns-msg").first()).toBeVisible();
+  await page.evaluate(() => {
+    const message = document.querySelector("#ns-msgs .ns-msg.bot");
+    if (!(message instanceof HTMLElement)) {
+      throw new Error("Chat message missing");
+    }
+    message.classList.add("ns-rich");
+    message.innerHTML = `<div class="ns-table-scroll"><table><thead><tr><th>Office</th><th>Fee</th><th>Status</th><th>Note</th></tr></thead><tbody><tr><td>ORC Registrar</td><td>GH₵ 160.00</td><td>Confirmed</td><td>Standard statutory fees only</td></tr></tbody></table></div>`;
+  });
+  const tableStyle = await page.locator("#ns-msgs .ns-msg table").evaluate((table) => {
+    const style = getComputedStyle(table);
+    return { display: style.display, overflowX: style.overflowX, maxWidth: style.maxWidth };
+  });
+  expect(tableStyle.display).toBe("block");
+  expect(tableStyle.overflowX).toBe("auto");
+  expect(tableStyle.maxWidth).toBe("100%");
+});
+
+test("standard confirmed fees exclude optional VIP fees", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#ns-input")).toBeVisible();
+  await page.getByRole("button", { name: "Sole proprietorship in Accra" }).click();
+  await expect(page.locator("#summary-fees")).toHaveText("GH₵ 160.00", { timeout: 10000 });
+  await expect(page.locator("#summary-optional-fees")).toContainText("Optional VIP / Prestige add-on");
+  await expect(page.locator("#summary-optional-fees")).toContainText("GH₵ 520.00");
+  await expect(page.locator("#fee-total")).toContainText("GHS 160.00");
+  await expect(page.locator("#fee-total")).toContainText("Optional VIP / Prestige add-on: GHS 520.00");
+  await expect(page.locator("#fee-total")).not.toContainText("GHS 680.00");
+
+  const plan = await page.evaluate(async () => {
+    const moduleUrl = "/site-actions.bundle.js";
+    const loaded = await import(moduleUrl) as {
+      registerActions: (actions: {
+        register: (definition: {
+          name: string;
+          execute: (input: Record<string, never>) => Promise<unknown>;
+        }) => void;
+      }) => void | Promise<void>;
+    };
+    const registered = new Map<string, (input: Record<string, never>) => Promise<unknown>>();
+    await loaded.registerActions({
+      register(definition) {
+        registered.set(definition.name, definition.execute);
+      },
+    });
+    const buildPlan = registered.get("build_registration_plan");
+    if (!buildPlan) {
+      throw new Error("site-actions.bundle.js did not register build_registration_plan.");
+    }
+    return buildPlan({});
+  });
+  const toolPlan = plan as {
+    confirmed_standard_fees_ghs?: number;
+    optional_vip_fees_ghs?: number;
+    fee_breakdown?: Array<{ item_id: string; optional: boolean; included_in_confirmed_standard_total: boolean }>;
+  };
+  expect(toolPlan.confirmed_standard_fees_ghs).toBe(160);
+  expect(toolPlan.optional_vip_fees_ghs).toBe(520);
+  expect(toolPlan.fee_breakdown?.some((line) => line.item_id === "orc_sole_vip" && line.optional && !line.included_in_confirmed_standard_total)).toBe(true);
 });
 
 test("form, pipeline, and chat stay polished at desktop review sizes", async ({ page }, testInfo) => {

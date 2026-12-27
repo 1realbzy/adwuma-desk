@@ -18,7 +18,7 @@ function registerActions(actions) {
 
   actions.register({
     name: "build_registration_plan",
-    description: "Ask the visitor for consent if needed, then build the ordered plan and fee total from the office requirements files.",
+    description: "Ask the visitor for consent if needed, then build the ordered plan. confirmed_standard_fees_ghs is the standard required statutory total. optional_vip_fees_ghs is the optional VIP or Prestige add-on and is not included in that total. Quote confirmed_standard_fees_ghs as the confirmed fee total.",
     effect: "read",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     execute: async () => buildRegistrationPlanAction(),

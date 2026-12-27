@@ -149,12 +149,27 @@ export function renderCommandSummary(): void {
   clearChildren(steps);
   if (!deskState.plan) {
     fees.textContent = "Not built yet";
+    const optional = document.querySelector("#summary-optional-fees");
+    if (optional instanceof HTMLElement) {
+      optional.hidden = true;
+      optional.textContent = "";
+    }
     const item = document.createElement("li");
     item.textContent = "Fill a scenario or the form, then ask the offices.";
     steps.append(item);
     return;
   }
-  fees.textContent = `GH₵ ${deskState.plan.fees.confirmedTotalGhs.toFixed(2)}`;
+  fees.textContent = `GH₵ ${deskState.plan.fees.confirmedStandardFeesGhs.toFixed(2)}`;
+  const optional = document.querySelector("#summary-optional-fees");
+  if (optional instanceof HTMLElement) {
+    if (deskState.plan.fees.optionalVipFeesGhs > 0) {
+      optional.hidden = false;
+      optional.textContent = `Optional VIP / Prestige add-on: GH₵ ${deskState.plan.fees.optionalVipFeesGhs.toFixed(2)}. Not included in the confirmed total.`;
+    } else {
+      optional.hidden = true;
+      optional.textContent = "";
+    }
+  }
   for (const step of deskState.plan.steps) {
     const item = document.createElement("li");
     item.textContent = `${step.order}. ${step.title}`;

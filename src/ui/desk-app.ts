@@ -55,6 +55,14 @@ function renderShareLog(): void {
   }
 }
 
+function feeSummaryText(fees: RegistrationPlan["fees"]): string {
+  const optional =
+    fees.optionalVipFeesGhs > 0
+      ? ` Optional VIP / Prestige add-on: GHS ${fees.optionalVipFeesGhs.toFixed(2)}, not included in the confirmed total.`
+      : "";
+  return `Confirmed fees in the starting total: GHS ${fees.confirmedStandardFeesGhs.toFixed(2)}.${optional} ${fees.unconfirmedCount} fee(s) not confirmed. ${fees.conflictCount} fee(s) have conflicting official sources.`;
+}
+
 function renderPlan(): void {
   const plan = deskState.plan;
   const empty = requireElement<HTMLElement>("#plan-empty");
@@ -72,7 +80,7 @@ function renderPlan(): void {
   }
   empty.hidden = true;
   total.hidden = false;
-  total.textContent = `Confirmed fees in the starting total: GHS ${plan.fees.confirmedTotalGhs.toFixed(2)}. ${plan.fees.unconfirmedCount} fee(s) not confirmed. ${plan.fees.conflictCount} fee(s) have conflicting official sources.`;
+  total.textContent = feeSummaryText(plan.fees);
   for (const step of plan.steps) {
     const item = document.createElement("li");
     const title = document.createElement("strong");
@@ -171,15 +179,42 @@ export async function commitDeskProfileFromForm(): Promise<RegistrationPlan | nu
   return buildPlanFromSavedProfile();
 }
 
-export async function buildRegistrationPlanAction(): Promise<RegistrationPlan | { ok: false; reason: string }> {
+export function planForTool(plan: RegistrationPlan): Record<string, unknown> {
+  return {
+    steps: plan.steps,
+    sources: plan.sources,
+    verdicts: plan.verdicts,
+    confirmed_standard_fees_ghs: plan.fees.confirmedStandardFeesGhs,
+    optional_vip_fees_ghs: plan.fees.optionalVipFeesGhs,
+    fee_breakdown: plan.fees.lines.map((line) => ({
+      office_id: line.officeId,
+      item_id: line.itemId,
+      label: line.label,
+      amount_ghs: line.amountGhs,
+      status: line.status,
+      optional: line.optional,
+      included_in_confirmed_standard_total:
+        !line.optional && line.status === "confirmed" && line.amountGhs !== null,
+    })),
+    fees: {
+      confirmed_standard_fees_ghs: plan.fees.confirmedStandardFeesGhs,
+      optional_vip_fees_ghs: plan.fees.optionalVipFeesGhs,
+      unconfirmed_count: plan.fees.unconfirmedCount,
+      conflict_count: plan.fees.conflictCount,
+      lines: plan.fees.lines,
+    },
+  };
+}
+
+export async function buildRegistrationPlanAction(): Promise<Record<string, unknown> | { ok: false; reason: string }> {
   if (deskState.plan) {
-    return deskState.plan;
+    return planForTool(deskState.plan);
   }
   if (!deskState.profile) {
     return { ok: false, reason: "Fill the business form and ask the offices first." };
   }
   const plan = await buildPlanFromSavedProfile();
-  return plan ?? { ok: false, reason: "Fill the business form and ask the offices first." };
+  return plan ? planForTool(plan) : { ok: false, reason: "Fill the business form and ask the offices first." };
 }
 
 export async function runDeskQuery(): Promise<void> {

@@ -83,6 +83,7 @@
       "detail": "The 2026 fees schedule lists Registration of Business Name/Subsidiary (Additional Fee) at GHS 520.00.",
       "amountGhs": 520,
       "feeStatus": "conflicting_sources",
+      "optional": true,
       "sourceIds": ["orc-fees", "orc-business-name"],
       "appliesTo": { "businessTypes": ["sole_proprietor"] },
       "conflictingClaim": {
@@ -118,6 +119,7 @@
       "detail": "The 2026 fees schedule lists Registration of Limited by Shares Companies / Guarantee (Additional Fee) at GHS 1,300.00.",
       "amountGhs": 1300,
       "feeStatus": "conflicting_sources",
+      "optional": true,
       "sourceIds": ["orc-fees", "orc-company"],
       "appliesTo": { "businessTypes": ["company"] },
       "conflictingClaim": {
