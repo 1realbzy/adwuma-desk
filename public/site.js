@@ -1,4 +1,5 @@
 import { boot } from "./runtime/index.js";
+import { showByokProviders } from "./lib/ui/byok-providers.js";
 import { mountDeskApp, startDemoFiling } from "./lib/ui/desk-app.js";
 
 const status = document.querySelector("#assistant-status");
@@ -19,6 +20,7 @@ try {
     }
     return defaultReview(items);
   };
+  showByokProviders();
   if (status) {
     status.textContent = "Assistant connected. This site pays for the default model.";
   }

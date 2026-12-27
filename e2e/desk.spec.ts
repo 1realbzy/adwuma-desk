@@ -43,6 +43,15 @@ test("office desk is standalone", async ({ page }) => {
   await expect(page.locator("#ns-input")).toBeVisible();
 });
 
+test("AI model settings list Groq with the other BYOK providers", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("summary", { hasText: "AI model settings" }).click();
+  await expect(page.locator('[data-ns-provider="Groq"]')).toBeVisible();
+  await expect(page.locator('[data-ns-provider="Groq"]')).toHaveAttribute("data-router", "https://api.groq.com/openai/v1");
+  await expect(page.locator('[data-ns-provider="OpenAI"]')).toBeVisible();
+  await expect(page.locator('[data-ns-provider="Anthropic"]')).toBeVisible();
+});
+
 test("keyboard can reach the form and axe finds no serious violations", async ({ page }) => {
   await page.goto("/");
   await page.keyboard.press("Tab");

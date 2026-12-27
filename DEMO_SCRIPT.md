@@ -16,6 +16,6 @@ Speak in your own voice. No music. No official logos.
 
 **1:28** Click Start a demo application. The sandbox window says nothing is filed with a live office. Click No. Nothing happens.
 
-**1:40** Open the desk manifest and one office desk. Open AI model settings and show that a visitor can add their own key.
+**1:40** Open the desk manifest and one office desk. Open AI model settings and show Groq, OpenRouter, Otari, OpenAI and Anthropic as key presets.
 
 **1:52** Close: each office can publish its own agent site. Adwuma Desk is open source.

@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   ALLOWANCE_MESSAGE,
   DEFAULT_FREE_MODELS,
-  DEFAULT_MODEL,
+  DEFAULT_GROQ_MODEL,
+  DEFAULT_GROQ_MODELS,
   handleChatCompletions,
   modelsResponse,
   publisherModelChain,
@@ -11,6 +12,8 @@ import { resetRateLimitForTests } from "../server/rate-limit";
 
 afterEach(() => {
   resetRateLimitForTests();
+  delete process.env.GROQ_API_KEY;
+  delete process.env.GROQ_MODEL;
   delete process.env.OPENROUTER_API_KEY;
   delete process.env.OPENROUTER_MODEL;
   delete process.env.ROUTER_MODEL;
@@ -31,22 +34,23 @@ function chatRequest(stream: boolean): Request {
 }
 
 describe("publisher-funded router", () => {
-  it("defaults to OpenRouter free models when OPENROUTER_MODEL is unset", () => {
-    expect(publisherModelChain()).toEqual([...DEFAULT_FREE_MODELS]);
-    expect(DEFAULT_MODEL).toBe("openrouter/free");
+  it("defaults to Groq free-tier models when no key is configured", () => {
+    expect(publisherModelChain()).toEqual([...DEFAULT_GROQ_MODELS]);
+    expect(DEFAULT_GROQ_MODEL).toBe("openai/gpt-oss-120b");
   });
 
-  it("uses OPENROUTER_MODEL when it is set", () => {
-    process.env.OPENROUTER_MODEL = "z-ai/glm-5.3:free";
-    expect(publisherModelChain()).toEqual(["z-ai/glm-5.3:free"]);
+  it("uses GROQ_MODEL when Groq is the active provider", () => {
+    process.env.GROQ_API_KEY = "gsk_test";
+    process.env.GROQ_MODEL = "openai/gpt-oss-20b";
+    expect(publisherModelChain()).toEqual(["openai/gpt-oss-20b"]);
   });
 
-  it("returns HTTP 200 with a helpful message when the key is not configured", async () => {
+  it("returns HTTP 200 with a helpful message when no publisher key is configured", async () => {
     const response = await handleChatCompletions(chatRequest(false));
     expect(response.status).toBe(200);
     const body = (await response.json()) as { choices: Array<{ message: { content: string } }>; model: string };
     expect(body.choices[0]?.message.content).toBe(ALLOWANCE_MESSAGE);
-    expect(body.model).toBe("openrouter/free");
+    expect(body.model).toBe("openai/gpt-oss-120b");
   });
 
   it("never answers 402, 429 or 5xx for a missing key", async () => {
@@ -55,14 +59,15 @@ describe("publisher-funded router", () => {
     expect(await response.text()).toContain("data:");
   });
 
-  it("falls through 404 and 429 free models, then returns the successful free reply", async () => {
-    process.env.OPENROUTER_API_KEY = "test-key";
-    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
+  it("calls Groq first and falls through 404 and 429 to the next Groq model", async () => {
+    process.env.GROQ_API_KEY = "gsk_test";
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      expect(url).toBe("https://api.groq.com/openai/v1/chat/completions");
       const payload = JSON.parse(String(init?.body ?? "{}")) as { model?: string };
-      if (payload.model === "openrouter/free") {
+      if (payload.model === "openai/gpt-oss-120b") {
         return new Response("missing", { status: 404 });
       }
-      if (payload.model === "z-ai/glm-5.3:free") {
+      if (payload.model === "openai/gpt-oss-20b") {
         return new Response("busy", { status: 429 });
       }
       return new Response(JSON.stringify({ id: "ok", model: payload.model, choices: [] }), {
@@ -75,15 +80,52 @@ describe("publisher-funded router", () => {
     const response = await handleChatCompletions(chatRequest(false));
     expect(response.status).toBe(200);
     const body = (await response.json()) as { model: string };
-    expect(body.model).toBe("prime-intellect/intellect-4:free");
+    expect(body.model).toBe("qwen/qwen3.8-27b");
     expect(fetchMock).toHaveBeenCalledTimes(3);
-    const firstCall = fetchMock.mock.calls[0]?.[1];
-    const firstBody = JSON.parse(String(firstCall?.body ?? "{}")) as { model?: string };
-    expect(firstBody.model).toBe("openrouter/free");
   });
 
-  it("returns HTTP 200 when every free model is rate limited or down", async () => {
-    process.env.OPENROUTER_API_KEY = "test-key";
+  it("falls back to OpenRouter when every Groq model fails", async () => {
+    process.env.GROQ_API_KEY = "gsk_test";
+    process.env.OPENROUTER_API_KEY = "or_test";
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      const payload = JSON.parse(String(init?.body ?? "{}")) as { model?: string };
+      if (url.includes("api.groq.com")) {
+        return new Response("down", { status: 503 });
+      }
+      return new Response(JSON.stringify({ id: "ok", model: payload.model, choices: [] }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await handleChatCompletions(chatRequest(false));
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { model: string };
+    expect(body.model).toBe("openrouter/free");
+    expect(fetchMock.mock.calls.some((call) => String(call[0]).includes("openrouter.ai"))).toBe(true);
+  });
+
+  it("uses OpenRouter when GROQ_API_KEY is not set", async () => {
+    process.env.OPENROUTER_API_KEY = "or_test";
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      expect(url).toBe("https://openrouter.ai/api/v1/chat/completions");
+      const payload = JSON.parse(String(init?.body ?? "{}")) as { model?: string };
+      return new Response(JSON.stringify({ id: "ok", model: payload.model, choices: [] }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await handleChatCompletions(chatRequest(false));
+    expect(response.status).toBe(200);
+    expect(publisherModelChain()).toEqual([...DEFAULT_FREE_MODELS]);
+  });
+
+  it("returns HTTP 200 when every configured free model is rate limited or down", async () => {
+    process.env.GROQ_API_KEY = "gsk_test";
+    process.env.OPENROUTER_API_KEY = "or_test";
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => new Response("limited", { status: 429 })),
@@ -95,10 +137,10 @@ describe("publisher-funded router", () => {
     expect(body.choices[0]?.message.content).toContain("free model");
   });
 
-  it("lists the free model chain on /models", async () => {
+  it("lists the Groq model chain on /models by default", async () => {
     const response = modelsResponse();
     expect(response.status).toBe(200);
     const body = (await response.json()) as { data: Array<{ id: string }> };
-    expect(body.data.map((item) => item.id)).toEqual([...DEFAULT_FREE_MODELS]);
+    expect(body.data.map((item) => item.id)).toEqual([...DEFAULT_GROQ_MODELS]);
   });
 });

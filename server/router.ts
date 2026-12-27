@@ -1,12 +1,19 @@
-import { chatCompletionsRequestSchema } from "../src/schema/router";
+import { chatCompletionsRequestSchema, type ChatCompletionsRequest } from "../src/schema/router";
 import { corsHeaders } from "./origin";
 import { checkRateLimit, clientIp } from "./rate-limit";
 
-/** Free models that currently list tool calling on OpenRouter. */
-export const DEFAULT_MODEL = "openrouter/free";
+export const DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b";
+
+export const DEFAULT_GROQ_MODELS = [
+  DEFAULT_GROQ_MODEL,
+  "openai/gpt-oss-20b",
+  "qwen/qwen3.8-27b",
+] as const;
+
+export const DEFAULT_OPENROUTER_MODEL = "openrouter/free";
 
 export const DEFAULT_FREE_MODELS = [
-  DEFAULT_MODEL,
+  DEFAULT_OPENROUTER_MODEL,
   "z-ai/glm-5.3:free",
   "prime-intellect/intellect-4:free",
   "nvidia/nemotron-3.5-lightning:free",
@@ -14,17 +21,36 @@ export const DEFAULT_FREE_MODELS = [
 
 const MAX_TOKENS = 1024;
 const MAX_BODY_BYTES = 80_000;
+const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 
 export const ALLOWANCE_MESSAGE =
-  "The free model on this site is not available right now. Add your own key in AI model settings to keep going. OpenRouter, Otari, OpenAI, Anthropic and a custom OpenAI-compatible URL are supported. Your key stays in this browser.";
+  "The free model on this site is not available right now. Add your own key in AI model settings to keep going. Groq, OpenRouter, Otari, OpenAI, Anthropic and a custom OpenAI-compatible URL are supported. Your key stays in this browser.";
 
-export function publisherModelChain(): string[] {
+export function groqModelChain(): string[] {
+  const override = process.env.GROQ_MODEL?.trim() || "";
+  if (override) {
+    return [override];
+  }
+  return [...DEFAULT_GROQ_MODELS];
+}
+
+export function openRouterModelChain(): string[] {
   const override = process.env.OPENROUTER_MODEL?.trim() || process.env.ROUTER_MODEL?.trim() || "";
   if (override) {
     return [override];
   }
   return [...DEFAULT_FREE_MODELS];
+}
+
+export function publisherModelChain(): string[] {
+  if (process.env.GROQ_API_KEY?.trim()) {
+    return groqModelChain();
+  }
+  if (process.env.OPENROUTER_API_KEY?.trim()) {
+    return openRouterModelChain();
+  }
+  return groqModelChain();
 }
 
 function sseHeaders(): HeadersInit {
@@ -90,9 +116,63 @@ async function discardBody(response: Response): Promise<void> {
   }
 }
 
+type UpstreamTarget = {
+  url: string;
+  key: string;
+  models: string[];
+  extraHeaders: Record<string, string>;
+};
+
+async function tryProvider(
+  target: UpstreamTarget,
+  body: ChatCompletionsRequest,
+  stream: boolean,
+): Promise<Response | null> {
+  for (const model of target.models) {
+    const outbound = {
+      model,
+      messages: body.messages,
+      stream,
+      max_tokens: MAX_TOKENS,
+      tools: body.tools,
+      tool_choice: body.tool_choice,
+    };
+
+    try {
+      const upstream = await fetch(target.url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${target.key}`,
+          ...target.extraHeaders,
+        },
+        body: JSON.stringify(outbound),
+      });
+
+      if (upstream.status === 401 || upstream.status === 403) {
+        await discardBody(upstream);
+        return null;
+      }
+
+      if (upstream.ok && upstream.body) {
+        const contentType = stream ? "text/event-stream; charset=utf-8" : "application/json; charset=utf-8";
+        return new Response(upstream.body, {
+          status: 200,
+          headers: corsHeaders(contentType),
+        });
+      }
+
+      await discardBody(upstream);
+    } catch {
+      // Try the next free model, then the next provider.
+    }
+  }
+  return null;
+}
+
 export async function handleChatCompletions(request: Request): Promise<Response> {
   const models = publisherModelChain();
-  const displayModel = models[0] ?? DEFAULT_MODEL;
+  const displayModel = models[0] ?? DEFAULT_GROQ_MODEL;
   const raw = await request.text();
   if (raw.length > MAX_BODY_BYTES) {
     return allowanceResponse(true, displayModel, "That request is too large for the free router. Shorten it, or add your own key in AI model settings.");
@@ -111,8 +191,9 @@ export async function handleChatCompletions(request: Request): Promise<Response>
   }
 
   const stream = body.data.stream !== false;
-  const key = process.env.OPENROUTER_API_KEY?.trim() ?? "";
-  if (!key) {
+  const groqKey = process.env.GROQ_API_KEY?.trim() ?? "";
+  const openRouterKey = process.env.OPENROUTER_API_KEY?.trim() ?? "";
+  if (!groqKey && !openRouterKey) {
     return allowanceResponse(stream, displayModel);
   }
 
@@ -121,48 +202,33 @@ export async function handleChatCompletions(request: Request): Promise<Response>
     return allowanceResponse(stream, displayModel, limit.reason);
   }
 
-  for (const model of models) {
-    const outbound = {
-      model,
-      messages: body.data.messages,
+  if (groqKey) {
+    const groqReply = await tryProvider(
+      { url: GROQ_URL, key: groqKey, models: groqModelChain(), extraHeaders: {} },
+      body.data,
       stream,
-      max_tokens: MAX_TOKENS,
-      tools: body.data.tools,
-      tool_choice: body.data.tool_choice,
-    };
+    );
+    if (groqReply) {
+      return groqReply;
+    }
+  }
 
-    try {
-      const upstream = await fetch(OPENROUTER_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${key}`,
+  if (openRouterKey) {
+    const openRouterReply = await tryProvider(
+      {
+        url: OPENROUTER_URL,
+        key: openRouterKey,
+        models: openRouterModelChain(),
+        extraHeaders: {
           "HTTP-Referer": "https://adwuma-desk.apps.grok.bot",
           "X-Title": "Adwuma Desk",
         },
-        body: JSON.stringify(outbound),
-      });
-
-      if (upstream.status === 401 || upstream.status === 403) {
-        await discardBody(upstream);
-        return allowanceResponse(
-          stream,
-          model,
-          "The free model could not answer just now. Add your own key in AI model settings, or try again later.",
-        );
-      }
-
-      if (upstream.ok && upstream.body) {
-        const contentType = stream ? "text/event-stream; charset=utf-8" : "application/json; charset=utf-8";
-        return new Response(upstream.body, {
-          status: 200,
-          headers: corsHeaders(contentType),
-        });
-      }
-
-      await discardBody(upstream);
-    } catch {
-      // Try the next free model, then the HTTP 200 allowance message.
+      },
+      body.data,
+      stream,
+    );
+    if (openRouterReply) {
+      return openRouterReply;
     }
   }
 

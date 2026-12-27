@@ -1,4 +1,5 @@
 import { boot } from "./runtime/index.js";
+import { showByokProviders } from "../../lib/ui/byok-providers.js";
 import { mountOfficeApp } from "../../lib/ui/office-app.js";
 import { confirmSandbox } from "../../lib/ui/sandbox.js";
 
@@ -20,6 +21,7 @@ try {
     }
     return defaultReview(items);
   };
+  showByokProviders();
   if (status) status.textContent = "Assistant connected. This site pays for the default model.";
 } catch (error) {
   if (status) status.textContent = "The assistant could not load. The published requirements below still work.";

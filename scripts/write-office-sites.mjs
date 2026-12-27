@@ -112,7 +112,7 @@ function network(office) {
         "What documents and fees do you publish?",
       ],
     },
-    llm_config: { model_name: "openrouter/free" },
+    llm_config: { model_name: "openai/gpt-oss-120b" },
     max_steps: 8,
     tools: [
       {
