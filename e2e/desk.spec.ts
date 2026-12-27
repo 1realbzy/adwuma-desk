@@ -136,6 +136,56 @@ test("starter scenario saves the profile, builds the plan, and updates the pipel
   expect(plan?.steps?.length ?? 0).toBeGreaterThan(0);
 });
 
+test("starter scenario is visible to the loaded site-actions bundle", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#ns-input")).toBeVisible();
+  await page.getByRole("button", { name: "Limited company with 3 staff" }).click();
+  await expect(page.locator("#summary-fees")).toContainText("GH₵", { timeout: 10000 });
+
+  const actions = await page.evaluate(async () => {
+    const moduleUrl = "/site-actions.bundle.js";
+    const loaded = await import(moduleUrl) as {
+      registerActions: (actions: {
+        register: (definition: {
+          name: string;
+          execute: (input: Record<string, never>) => Promise<unknown>;
+        }) => void;
+      }) => void | Promise<void>;
+    };
+    const registered = new Map<string, (input: Record<string, never>) => Promise<unknown>>();
+    await loaded.registerActions({
+      register(definition) {
+        registered.set(definition.name, definition.execute);
+      },
+    });
+    const getDeskState = registered.get("get_desk_state");
+    const buildPlan = registered.get("build_registration_plan");
+    if (!getDeskState || !buildPlan) {
+      throw new Error("site-actions.bundle.js did not register the desk actions.");
+    }
+    return {
+      state: await getDeskState({}),
+      plan: await buildPlan({}),
+    };
+  });
+
+  const state = actions.state as {
+    profile: { businessType: string; sector: string; district: string; hasStaff: boolean } | null;
+    hasPlan: boolean;
+  };
+  expect(state.profile).not.toBeNull();
+  expect(state.profile).toEqual({
+    businessType: "company",
+    sector: "services",
+    district: "accra",
+    hasStaff: true,
+  });
+  expect(state.hasPlan).toBe(true);
+  expect(JSON.stringify(actions.plan)).not.toContain("Fill the business form and ask the offices first.");
+  expect(Array.isArray((actions.plan as { steps?: unknown[] }).steps)).toBe(true);
+  expect(((actions.plan as { steps?: unknown[] }).steps ?? []).length).toBeGreaterThan(0);
+});
+
 test("desk and office pages stay within the viewport and log no console errors", async ({ page }, testInfo) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => {

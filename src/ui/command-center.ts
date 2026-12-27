@@ -1,10 +1,10 @@
 import { officesFor } from "../domain/applies.js";
 import { OFFICE_IDS, type OfficeId } from "../ids.js";
-import { deskState } from "./desk-state.js";
+import { deskState, liveOfficeState, type OfficeVisualState } from "./desk-state.js";
 import { clearChildren } from "./dom.js";
 
 type ScenarioId = "sole" | "company" | "fees" | "docs";
-export type OfficeVisualState = "idle" | "active" | "checked" | "declined";
+export type { OfficeVisualState };
 
 const STATE_LABEL: Record<OfficeVisualState, string> = {
   idle: "Waiting",
@@ -49,8 +49,6 @@ const SCENARIOS: Record<ScenarioId, {
     prompt: "List the required document sequence for a company with staff in Accra, from Ghana Card PIN through ORC, GRA, the assembly permit and SSNIT.",
   },
 };
-
-const liveOfficeState: Partial<Record<OfficeId, OfficeVisualState>> = {};
 
 function setSelect(id: string, value: string): void {
   const field = document.querySelector(`#${id}`);
