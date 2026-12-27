@@ -52,6 +52,39 @@ test("AI model settings list Groq with the other BYOK providers", async ({ page 
   await expect(page.locator('[data-ns-provider="Anthropic"]')).toBeVisible();
 });
 
+test("published manifests stay on the public origin and the router does not redirect", async ({ request }) => {
+  const manifest = await request.get("/agent-manifest.json");
+  const links = await request.get("/links.json");
+  const manifestText = await manifest.text();
+  const linksText = await links.text();
+  expect(manifestText).not.toContain("vercel.app");
+  expect(linksText).not.toContain("vercel.app");
+  expect(manifestText).toContain("http://127.0.0.1:3000/router/v1");
+
+  const options = await request.fetch("/router/v1/chat/completions", {
+    method: "OPTIONS",
+    maxRedirects: 0,
+    headers: {
+      Origin: "http://127.0.0.1:3000",
+      "Access-Control-Request-Method": "POST",
+      "Access-Control-Request-Headers": "content-type",
+    },
+  });
+  expect(options.status()).toBe(204);
+  expect(options.headers()["access-control-allow-origin"]).toBe("*");
+  expect(options.headers()["location"]).toBeUndefined();
+
+  const post = await request.fetch("/router/v1/chat/completions", {
+    method: "POST",
+    maxRedirects: 0,
+    headers: { "content-type": "application/json" },
+    data: { messages: [{ role: "user", content: "hello" }], stream: false },
+  });
+  expect(post.status()).toBe(200);
+  expect(post.headers()["access-control-allow-origin"]).toBe("*");
+  expect(post.headers()["location"]).toBeUndefined();
+});
+
 test("keyboard can reach the form and axe finds no serious violations", async ({ page }) => {
   await page.goto("/");
   await page.keyboard.press("Tab");

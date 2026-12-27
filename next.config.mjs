@@ -10,6 +10,7 @@ const sandboxCsp = [
 const nextConfig = {
   poweredByHeader: false,
   trailingSlash: true,
+  skipTrailingSlashRedirect: true,
   async headers() {
     return [
       { source: "/:path*", headers: cors },
@@ -28,6 +29,8 @@ const nextConfig = {
       { source: "/offices/assembly/", destination: "/offices/assembly/index.html" },
       { source: "/offices/ssnit", destination: "/offices/ssnit/index.html" },
       { source: "/offices/ssnit/", destination: "/offices/ssnit/index.html" },
+      { source: "/router/v1/chat/completions", destination: "/router/v1/chat/completions/" },
+      { source: "/router/v1/models", destination: "/router/v1/models/" },
     ];
   },
 };
