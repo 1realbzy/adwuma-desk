@@ -1,9 +1,10 @@
-import type { OfficeId } from "../ids.js";
+import { officesFor } from "../domain/applies.js";
+import { OFFICE_IDS, type OfficeId } from "../ids.js";
 import { deskState } from "./desk-state.js";
-import { clearChildren, requireElement } from "./dom.js";
+import { clearChildren } from "./dom.js";
 
 type ScenarioId = "sole" | "company" | "fees" | "docs";
-type OfficeVisualState = "idle" | "active" | "checked" | "declined";
+export type OfficeVisualState = "idle" | "active" | "checked" | "declined";
 
 const STATE_LABEL: Record<OfficeVisualState, string> = {
   idle: "Waiting",
@@ -49,6 +50,8 @@ const SCENARIOS: Record<ScenarioId, {
   },
 };
 
+const liveOfficeState: Partial<Record<OfficeId, OfficeVisualState>> = {};
+
 function setSelect(id: string, value: string): void {
   const field = document.querySelector(`#${id}`);
   if (field instanceof HTMLSelectElement) {
@@ -56,10 +59,10 @@ function setSelect(id: string, value: string): void {
   }
 }
 
-function officeFromText(text: string): OfficeId | null {
+export function officeFromText(text: string): OfficeId | null {
   const value = text.toLowerCase();
   if (value.includes("ssnit")) return "ssnit";
-  if (value.includes("assembly") || value.includes("permit")) return "assembly";
+  if (value.includes("assembly") || value.includes("permit") || value.includes("bop")) return "assembly";
   if (value.includes("gra") || value.includes("tin")) return "gra";
   if (value.includes("orc") || value.includes("registrar")) return "orc";
   return null;
@@ -97,9 +100,44 @@ export function setOfficeState(officeId: OfficeId, state: OfficeVisualState): vo
 }
 
 export function resetPipeline(): void {
-  for (const officeId of ["orc", "gra", "assembly", "ssnit"] as const) {
+  for (const officeId of OFFICE_IDS) {
+    delete liveOfficeState[officeId];
     setOfficeState(officeId, "idle");
   }
+}
+
+function planIncludes(officeId: OfficeId): boolean {
+  return deskState.plan?.steps.some((step) => step.officeId === officeId) ?? false;
+}
+
+export function syncPipelineFromDesk(): void {
+  const wanted = new Set(deskState.profile ? officesFor(deskState.profile) : []);
+  for (const officeId of OFFICE_IDS) {
+    const live = liveOfficeState[officeId];
+    if (live === "active") {
+      setOfficeState(officeId, "active");
+      continue;
+    }
+    if (deskState.consents[officeId] === false) {
+      setOfficeState(officeId, "declined");
+      continue;
+    }
+    if (
+      live === "checked"
+      || deskState.consents[officeId] === true
+      || deskState.requirements[officeId] !== undefined
+      || (wanted.has(officeId) && planIncludes(officeId))
+    ) {
+      setOfficeState(officeId, "checked");
+      continue;
+    }
+    setOfficeState(officeId, "idle");
+  }
+}
+
+export function noteOfficeActivity(officeId: OfficeId, state: OfficeVisualState): void {
+  liveOfficeState[officeId] = state;
+  syncPipelineFromDesk();
 }
 
 export function renderCommandSummary(): void {
@@ -138,17 +176,53 @@ function watchAgentActivity(): void {
         continue;
       }
       if (node.classList.contains("active")) {
-        setOfficeState(officeId, "active");
+        noteOfficeActivity(officeId, "active");
       } else if (node.classList.contains("done")) {
-        setOfficeState(officeId, "checked");
+        noteOfficeActivity(officeId, "checked");
       }
+    }
+    const status = root.querySelector("#ns-status-text")?.textContent ?? "";
+    const statusOffice = officeFromText(status);
+    if (statusOffice && /contacting|loading|asking/i.test(status)) {
+      noteOfficeActivity(statusOffice, "active");
     }
   };
   const observer = new MutationObserver(sync);
-  observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
+  observer.observe(root, { subtree: true, childList: true, attributes: true, characterData: true, attributeFilter: ["class"] });
 }
 
-export function mountCommandCenter(): void {
+export function watchRuntimeTrace(trace: EventTarget): void {
+  trace.addEventListener("event", (event) => {
+    const detail = (event as CustomEvent<Record<string, unknown>>).detail;
+    const kind = typeof detail.kind === "string" ? detail.kind : "";
+    if (kind !== "remote_fetch" && kind !== "remote_call" && kind !== "consent") {
+      return;
+    }
+    const officeId = officeFromText([
+      detail.network,
+      detail.brand,
+      detail.url,
+      detail.peerOrigin,
+      detail.peerLabel,
+    ].filter((value) => typeof value === "string").join(" "));
+    if (!officeId) {
+      return;
+    }
+    if (kind === "consent" && detail.decision === "declined") {
+      noteOfficeActivity(officeId, "declined");
+      return;
+    }
+    if (detail.phase === "start") {
+      noteOfficeActivity(officeId, "active");
+      return;
+    }
+    if (detail.phase === "end") {
+      noteOfficeActivity(officeId, detail.status === "error" ? "idle" : "checked");
+    }
+  });
+}
+
+export function mountCommandCenter(commitProfile: () => Promise<unknown>): void {
   renderCommandSummary();
   watchAgentActivity();
   for (const button of document.querySelectorAll<HTMLButtonElement>("[data-scenario]")) {
@@ -162,8 +236,11 @@ export function mountCommandCenter(): void {
       setSelect("sector", scenario.sector);
       setSelect("district", scenario.district);
       setSelect("hasStaff", scenario.hasStaff);
-      requireElement("#assistant").scrollIntoView({ block: "start" });
-      void sendPrompt(scenario.prompt);
+      void (async () => {
+        await commitProfile();
+        document.querySelector("#assistant")?.scrollIntoView({ block: "start" });
+        await sendPrompt(scenario.prompt);
+      })();
     });
   }
 }

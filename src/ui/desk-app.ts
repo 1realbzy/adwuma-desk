@@ -1,12 +1,12 @@
 import { officesFor } from "../domain/applies.js";
-import { buildPlan } from "../domain/plan.js";
+import { buildPlan, type RegistrationPlan } from "../domain/plan.js";
 import { publishedReplyFrom, verifyOfficeReply } from "../domain/verify.js";
+import type { OfficeId } from "../ids.js";
 import { officeSite } from "../offices/paths.js";
 import { partnerPayloadFrom, partnerRequestText } from "../privacy/strip.js";
 import { businessProfileSchema, privateVisitorSchema, type BusinessProfile, type PrivateVisitor } from "../schema/business.js";
 import { requirementsFileSchema, type RequirementsFile } from "../schema/requirements.js";
-import type { OfficeId } from "../ids.js";
-import { renderCommandSummary, resetPipeline, setOfficeState } from "./command-center.js";
+import { renderCommandSummary, resetPipeline, setOfficeState, syncPipelineFromDesk } from "./command-center.js";
 import { clearChildren, requireElement } from "./dom.js";
 import { deskState } from "./desk-state.js";
 import { confirmSandbox } from "./sandbox.js";
@@ -67,6 +67,7 @@ function renderPlan(): void {
     empty.hidden = false;
     total.hidden = true;
     renderCommandSummary();
+    syncPipelineFromDesk();
     return;
   }
   empty.hidden = true;
@@ -92,6 +93,7 @@ function renderPlan(): void {
     verdicts.append(item);
   }
   renderCommandSummary();
+  syncPipelineFromDesk();
 }
 
 async function askOffice(officeId: OfficeId, profile: BusinessProfile): Promise<boolean> {
@@ -138,10 +140,50 @@ async function askOffice(officeId: OfficeId, profile: BusinessProfile): Promise<
   return allowed;
 }
 
-export async function runDeskQuery(): Promise<void> {
+export function saveDeskProfileFromForm(): BusinessProfile {
   const { profile, visitor } = readForm();
   deskState.profile = profile;
   deskState.visitor = visitor;
+  return profile;
+}
+
+export async function buildPlanFromSavedProfile(): Promise<RegistrationPlan | null> {
+  const profile = deskState.profile;
+  if (!profile) {
+    return null;
+  }
+  const files: RequirementsFile[] = [];
+  const verdicts = [];
+  for (const officeId of officesFor(profile)) {
+    const requirements = deskState.requirements[officeId] ?? await loadRequirements(officeId);
+    deskState.requirements[officeId] = requirements;
+    files.push(requirements);
+    const reply = publishedReplyFrom(requirements, profile);
+    verdicts.push(...verifyOfficeReply(requirements, reply, profile));
+  }
+  deskState.plan = buildPlan(files, profile, verdicts);
+  renderPlan();
+  return deskState.plan;
+}
+
+export async function commitDeskProfileFromForm(): Promise<RegistrationPlan | null> {
+  saveDeskProfileFromForm();
+  return buildPlanFromSavedProfile();
+}
+
+export async function buildRegistrationPlanAction(): Promise<RegistrationPlan | { ok: false; reason: string }> {
+  if (deskState.plan) {
+    return deskState.plan;
+  }
+  if (!deskState.profile) {
+    return { ok: false, reason: "Fill the business form and ask the offices first." };
+  }
+  const plan = await buildPlanFromSavedProfile();
+  return plan ?? { ok: false, reason: "Fill the business form and ask the offices first." };
+}
+
+export async function runDeskQuery(): Promise<void> {
+  const profile = saveDeskProfileFromForm();
   deskState.shareLog.clear();
   deskState.plan = null;
   resetPipeline();

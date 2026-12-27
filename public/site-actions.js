@@ -1,5 +1,5 @@
 import { deskState } from "./lib/ui/desk-state.js";
-import { startDemoFiling } from "./lib/ui/desk-app.js";
+import { buildRegistrationPlanAction, startDemoFiling } from "./lib/ui/desk-app.js";
 
 function registerActions(actions) {
   actions.register({
@@ -21,7 +21,7 @@ function registerActions(actions) {
     description: "Ask the visitor for consent if needed, then build the ordered plan and fee total from the office requirements files.",
     effect: "read",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
-    execute: async () => deskState.plan ?? { ok: false, reason: "Fill the business form and ask the offices first." },
+    execute: async () => buildRegistrationPlanAction(),
   });
 
   actions.register({

@@ -99,6 +99,43 @@ test("starter scenario fills the form and sends a prompt to the live chat", asyn
   await expect(page.locator("#ns-msgs")).toContainText("company limited by shares in Accra with 3 staff", { timeout: 15000 });
 });
 
+test("starter scenario saves the profile, builds the plan, and updates the pipeline", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#ns-input")).toBeVisible();
+  await page.getByRole("button", { name: "Sole proprietorship in Accra" }).click();
+  await expect(page.locator("#businessType")).toHaveValue("sole_proprietor");
+  await expect(page.locator("#summary-fees")).toContainText("GH₵", { timeout: 10000 });
+  await expect(page.locator("#summary-steps li").first()).toBeVisible();
+  await expect(page.locator('[data-office="orc"]')).toHaveAttribute("data-state", "checked");
+  await expect(page.locator('[data-office="gra"]')).toHaveAttribute("data-state", "checked");
+  await expect(page.locator('[data-office="assembly"]')).toHaveAttribute("data-state", "checked");
+  await expect(page.locator('[data-office="ssnit"]')).toHaveAttribute("data-state", "idle");
+
+  const snapshot = await page.evaluate(() => {
+    const desk = (window as unknown as {
+      __adwumaDesk?: {
+        snapshot: () => { profile: { businessType: string; hasStaff: boolean } | null; hasPlan: boolean };
+      };
+    }).__adwumaDesk;
+    return desk?.snapshot() ?? null;
+  });
+  expect(snapshot?.profile?.businessType).toBe("sole_proprietor");
+  expect(snapshot?.profile?.hasStaff).toBe(false);
+  expect(snapshot?.hasPlan).toBe(true);
+
+  const plan = await page.evaluate(async () => {
+    const desk = (window as unknown as {
+      __adwumaDesk?: {
+        buildRegistrationPlan: () => Promise<{ ok?: boolean; reason?: string; steps?: unknown[] }>;
+      };
+    }).__adwumaDesk;
+    return desk ? desk.buildRegistrationPlan() : null;
+  });
+  expect(plan).not.toBeNull();
+  expect(JSON.stringify(plan)).not.toContain("Fill the business form and ask the offices first.");
+  expect(plan?.steps?.length ?? 0).toBeGreaterThan(0);
+});
+
 test("desk and office pages stay within the viewport and log no console errors", async ({ page }, testInfo) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => {
