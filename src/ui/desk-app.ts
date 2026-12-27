@@ -6,6 +6,7 @@ import { partnerPayloadFrom, partnerRequestText } from "../privacy/strip.js";
 import { businessProfileSchema, privateVisitorSchema, type BusinessProfile, type PrivateVisitor } from "../schema/business.js";
 import { requirementsFileSchema, type RequirementsFile } from "../schema/requirements.js";
 import type { OfficeId } from "../ids.js";
+import { renderCommandSummary, resetPipeline, setOfficeState } from "./command-center.js";
 import { clearChildren, requireElement } from "./dom.js";
 import { deskState } from "./desk-state.js";
 import { confirmSandbox } from "./sandbox.js";
@@ -65,6 +66,7 @@ function renderPlan(): void {
   if (!plan) {
     empty.hidden = false;
     total.hidden = true;
+    renderCommandSummary();
     return;
   }
   empty.hidden = true;
@@ -89,6 +91,7 @@ function renderPlan(): void {
     item.append(badge, text);
     verdicts.append(item);
   }
+  renderCommandSummary();
 }
 
 async function askOffice(officeId: OfficeId, profile: BusinessProfile): Promise<boolean> {
@@ -110,6 +113,7 @@ async function askOffice(officeId: OfficeId, profile: BusinessProfile): Promise<
   deny.textContent = "Decline";
   item.append(heading, request, allow, deny);
   list.append(item);
+  setOfficeState(officeId, "active");
   item.scrollIntoView({ block: "center" });
   allow.focus();
 
@@ -120,6 +124,7 @@ async function askOffice(officeId: OfficeId, profile: BusinessProfile): Promise<
   allow.disabled = true;
   deny.disabled = true;
   deskState.consents[officeId] = allowed;
+  setOfficeState(officeId, allowed ? "checked" : "declined");
   deskState.shareLog.add({
     officeId,
     officeName: site.brand,
@@ -139,6 +144,7 @@ export async function runDeskQuery(): Promise<void> {
   deskState.visitor = visitor;
   deskState.shareLog.clear();
   deskState.plan = null;
+  resetPipeline();
   clearChildren(requireElement("#consent-list"));
   renderShareLog();
   renderPlan();
@@ -165,6 +171,7 @@ export async function startDemoFiling(): Promise<boolean> {
     "Sandbox confirmation: this starts a demo application on Adwuma Desk only. It does not call a live ORC, GRA, assembly or SSNIT system.",
   );
   deskState.demoStarted = accepted;
+  renderCommandSummary();
   return accepted;
 }
 

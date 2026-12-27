@@ -17,7 +17,7 @@
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <header class="site-header">
-      <a class="brand" href="/">Adwuma <span>Desk</span></a>
+      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>Adwuma <span>Desk</span></a>
       <nav aria-label="Office desks">
         <a href="/offices/orc/">ORC</a>
         <a href="/offices/gra/">GRA</a>
@@ -27,22 +27,123 @@
     </header>
     <main id="main">
       <p class="banner">Demo desks based on public office pages. Not a government site. Nothing here files a live application. Fees that could not be sourced are marked not confirmed.</p>
-      <h1>Start a small business in Ghana without guessing the order.</h1>
-      <p class="lede">Tell the desk what kind of business you are starting. It asks each office only after you agree, then checks every answer against that office’s published requirements. Your name, phone, Ghana Card and TIN stay in this browser.</p>
 
-      <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
-        <h2 id="assistant-heading">Ask Adwuma Desk</h2>
-        <p>The assistant can read this page, build the plan, and ask an office agent after you agree. This site pays for the default model, so you do not need a key. You can add your own key in AI model settings.</p>
-        <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the form below.</p>
-        <div id="agent-app">
-          <div data-ns-slot="header"></div>
-          <div class="assistant-panels">
-            <div data-ns-slot="chat"></div>
-            <div data-ns-slot="agents"></div>
+      <section class="hero" aria-labelledby="hero-heading">
+        <div>
+          <p class="kicker">Open Agentic Web · Ghana business start</p>
+          <h1 id="hero-heading">Adwuma Desk</h1>
+          <p class="lede">Ask four independent office agents, then check every answer in code. Fees, order and conflicts come from published requirements, not from a chatbot guess.</p>
+          <div class="badge-row" aria-label="What this site proves">
+            <span class="proof">5 conforming sites</span>
+            <span class="proof">Live cross-office delegation</span>
+            <span class="proof">Code-verified fees</span>
+            <span class="proof">Sandboxed actions</span>
           </div>
-          <div data-ns-slot="settings"></div>
         </div>
+        <aside class="hero-card">
+          <strong>Why this is not a normal chat</strong>
+          <ol>
+            <li>Each office publishes its own agent site.</li>
+            <li>You consent before any office is asked.</li>
+            <li>Code marks each item verified, conflicting or missing.</li>
+            <li>Name, phone, Ghana Card and TIN stay in this browser.</li>
+          </ol>
+        </aside>
       </section>
+
+      <div class="section-head">
+        <div>
+          <h2>Start with a real scenario</h2>
+          <p>One click fills the form and sends the prompt to the live agent chat.</p>
+        </div>
+      </div>
+      <div class="scenario-grid">
+        <button type="button" class="scenario-card" data-scenario="sole">
+          <strong>Sole proprietorship in Accra</strong>
+          <span>Retail, without staff. ORC, GRA and the assembly permit.</span>
+        </button>
+        <button type="button" class="scenario-card" data-scenario="company">
+          <strong>Limited company with 3 staff</strong>
+          <span>Company papers, TIN, permit, then SSNIT employer registration.</span>
+        </button>
+        <button type="button" class="scenario-card" data-scenario="fees">
+          <strong>Fee and timeline comparison</strong>
+          <span>Compare confirmed fees and flag every unconfirmed or conflicting amount.</span>
+        </button>
+        <button type="button" class="scenario-card" data-scenario="docs">
+          <strong>Required document sequence</strong>
+          <span>Show the papers in dependency order, from Ghana Card PIN to the last office.</span>
+        </button>
+      </div>
+
+      <div class="section-head">
+        <div>
+          <h2>Four-office delegation</h2>
+          <p>Each desk is a standalone Open Agentic Web site. The pipeline lights up as offices are asked and checked.</p>
+        </div>
+      </div>
+      <ol class="pipeline" id="office-pipeline">
+        <li class="office-card office-orc" data-office="orc" data-state="idle">
+          <div class="step">1 · ORC Registrar</div>
+          <div class="state-label">Waiting</div>
+          <h3>Business name or company</h3>
+          <p class="fee">Name search GH₵ 30 · sole registration GH₵ 130</p>
+          <a href="/offices/orc/">Open ORC desk</a>
+        </li>
+        <li class="office-card office-gra" data-office="gra" data-state="idle">
+          <div class="step">2 · GRA TIN</div>
+          <div class="state-label">Waiting</div>
+          <h3>Organisational TIN</h3>
+          <p class="fee">TIN fee not confirmed on the public page</p>
+          <a href="/offices/gra/">Open GRA desk</a>
+        </li>
+        <li class="office-card office-assembly" data-office="assembly" data-state="idle">
+          <div class="step">3 · District Assembly</div>
+          <div class="state-label">Waiting</div>
+          <h3>Business Operating Permit</h3>
+          <p class="fee">AMA permit fee not confirmed</p>
+          <a href="/offices/assembly/">Open assembly desk</a>
+        </li>
+        <li class="office-card office-ssnit" data-office="ssnit" data-state="idle">
+          <div class="step">4 · SSNIT Employer</div>
+          <div class="state-label">Waiting</div>
+          <h3>Only if you have staff</h3>
+          <p class="fee">Employer fee not confirmed</p>
+          <a href="/offices/ssnit/">Open SSNIT desk</a>
+        </li>
+      </ol>
+
+      <div class="command">
+        <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+          <div class="section-head">
+            <div>
+              <h2 id="assistant-heading">Live agent chat</h2>
+              <p>The assistant can read this page, build the plan, and ask an office agent after you agree. This site pays for the default model, so you do not need a key.</p>
+            </div>
+          </div>
+          <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the form below.</p>
+          <div id="agent-app">
+            <div data-ns-slot="header"></div>
+            <div class="assistant-panels">
+              <div data-ns-slot="chat"></div>
+              <div data-ns-slot="agents"></div>
+            </div>
+            <div data-ns-slot="settings"></div>
+          </div>
+        </section>
+
+        <aside class="summary-card" aria-labelledby="summary-heading">
+          <h2 id="summary-heading">Code-verified summary</h2>
+          <p>This panel updates from the same plan engine that checks published requirements.</p>
+          <div class="summary-metrics">
+            <div class="metric"><span>Confirmed fees</span><strong id="summary-fees">Not built yet</strong></div>
+            <div class="metric"><span>Demo filing</span><strong id="summary-demo">Not started</strong></div>
+          </div>
+          <ol id="summary-steps" class="summary-list">
+            <li>Fill a scenario or the form, then ask the offices.</li>
+          </ol>
+        </aside>
+      </div>
 
       <div class="layout">
         <section class="panel" aria-labelledby="form-heading">

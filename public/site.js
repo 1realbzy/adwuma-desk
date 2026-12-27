@@ -1,11 +1,13 @@
 import { boot } from "./runtime/index.js";
 import { showByokProviders } from "./lib/ui/byok-providers.js";
+import { mountCommandCenter } from "./lib/ui/command-center.js";
 import { mountDeskApp, startDemoFiling } from "./lib/ui/desk-app.js";
 
 const status = document.querySelector("#assistant-status");
 const siteBase = new URL("./", import.meta.url).href;
 
 mountDeskApp();
+mountCommandCenter();
 
 try {
   const booted = await boot("#agent-app", {

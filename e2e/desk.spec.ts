@@ -17,6 +17,11 @@ test("desk loads, keeps chat visible, and builds a plan after consent", async ({
   await expect(page.locator(".badge.conflicting").first()).toBeVisible();
   await expect(page.locator("#share-list")).toContainText("sole_proprietor");
   await expect(page.locator("#share-list")).not.toContainText("Ghana Card");
+  await expect(page.locator('[data-office="orc"]')).toHaveAttribute("data-state", "checked");
+  await expect(page.locator('[data-office="gra"]')).toHaveAttribute("data-state", "checked");
+  await expect(page.locator('[data-office="assembly"]')).toHaveAttribute("data-state", "checked");
+  await expect(page.locator("#summary-fees")).toContainText("GH₵");
+  await expect(page.locator("#summary-steps li").first()).toBeVisible();
 });
 
 test("declining an office sends nothing", async ({ page }) => {
@@ -83,6 +88,41 @@ test("published manifests stay on the public origin and the router does not redi
   expect(post.status()).toBe(200);
   expect(post.headers()["access-control-allow-origin"]).toBe("*");
   expect(post.headers()["location"]).toBeUndefined();
+});
+
+test("starter scenario fills the form and sends a prompt to the live chat", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#ns-input")).toBeVisible();
+  await page.getByRole("button", { name: "Limited company with 3 staff" }).click();
+  await expect(page.locator("#businessType")).toHaveValue("company");
+  await expect(page.locator("#hasStaff")).toHaveValue("yes");
+  await expect(page.locator("#ns-msgs")).toContainText("company limited by shares in Accra with 3 staff", { timeout: 15000 });
+});
+
+test("desk and office pages stay within the viewport and log no console errors", async ({ page }, testInfo) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => {
+    errors.push(error.message);
+  });
+  page.on("console", (message) => {
+    if (message.type() === "error") {
+      errors.push(message.text());
+    }
+  });
+
+  const pages = ["/", "/offices/orc/", "/offices/gra/", "/offices/assembly/", "/offices/ssnit/"];
+  for (const path of pages) {
+    await page.goto(path);
+    await expect(page.locator("#ns-input")).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow, `${path} overflowed horizontally`).toBeLessThanOrEqual(1);
+    const slug = path === "/" ? "desk" : path.replaceAll("/", "-").replace(/^-|-$/g, "");
+    await page.screenshot({
+      path: testInfo.outputPath(`${slug}-${testInfo.project.name}.png`),
+      fullPage: true,
+    });
+  }
+  expect(errors).toEqual([]);
 });
 
 test("keyboard can reach the form and axe finds no serious violations", async ({ page }) => {

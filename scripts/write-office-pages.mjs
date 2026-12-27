@@ -2,10 +2,30 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 const offices = [
-  { id: "orc", brand: "ORC Registrar desk", blurb: "Business name and company registration papers and published fees." },
-  { id: "gra", brand: "GRA TIN desk", blurb: "Organisational TIN after ORC registration." },
-  { id: "assembly", brand: "District Assembly Permit desk", blurb: "Business Operating Permit papers. Fees differ by district." },
-  { id: "ssnit", brand: "SSNIT employer desk", blurb: "Employer registration when the business has staff." },
+  {
+    id: "orc",
+    brand: "ORC Registrar desk",
+    blurb: "Business name and company registration papers and published fees.",
+    kicker: "Office of the Registrar of Companies",
+  },
+  {
+    id: "gra",
+    brand: "GRA TIN desk",
+    blurb: "Organisational TIN after ORC registration.",
+    kicker: "Ghana Revenue Authority",
+  },
+  {
+    id: "assembly",
+    brand: "District Assembly Permit desk",
+    blurb: "Business Operating Permit papers. Fees differ by district.",
+    kicker: "District Assembly",
+  },
+  {
+    id: "ssnit",
+    brand: "SSNIT employer desk",
+    blurb: "Employer registration when the business has staff.",
+    kicker: "Social Security and National Insurance Trust",
+  },
 ];
 
 function html(office) {
@@ -25,26 +45,34 @@ function html(office) {
     <link rel="stylesheet" href="/styles.css">
     <script type="module" src="./site.bundle.js"></script>
   </head>
-  <body>
+  <body class="office office-${office.id}">
     <a class="skip" href="#main">Skip to content</a>
     <header class="site-header">
-      <a class="brand" href="./">${office.brand}</a>
+      <a class="brand" href="./"><span class="brand-mark" aria-hidden="true"></span>${office.brand}</a>
       <nav aria-label="Related desks">
         <a href="/">Adwuma Desk</a>
-        <a href="/offices/orc/">ORC</a>
-        <a href="/offices/gra/">GRA</a>
-        <a href="/offices/assembly/">Assembly</a>
-        <a href="/offices/ssnit/">SSNIT</a>
+        <a href="/offices/orc/"${office.id === "orc" ? ' aria-current="page"' : ""}>ORC</a>
+        <a href="/offices/gra/"${office.id === "gra" ? ' aria-current="page"' : ""}>GRA</a>
+        <a href="/offices/assembly/"${office.id === "assembly" ? ' aria-current="page"' : ""}>Assembly</a>
+        <a href="/offices/ssnit/"${office.id === "ssnit" ? ' aria-current="page"' : ""}>SSNIT</a>
       </nav>
     </header>
     <main id="main">
       <p class="banner" id="office-notice">Demo office site. Not a live government service.</p>
-      <h1>${office.brand}</h1>
-      <p class="lede">${office.blurb} Any other Open Agentic Web site can call this desk after the visitor agrees.</p>
+      <section class="office-hero">
+        <p class="kicker">${office.kicker}</p>
+        <h1>${office.brand}</h1>
+        <p class="lede">${office.blurb} Any other Open Agentic Web site can call this desk after the visitor agrees.</p>
+        <p><a href="/">Back to Adwuma Desk</a></p>
+      </section>
 
       <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
-        <h2 id="assistant-heading">Ask this office</h2>
-        <p>This site pays for the default model. You can add your own key in AI model settings.</p>
+        <div class="section-head">
+          <div>
+            <h2 id="assistant-heading">Ask this office</h2>
+            <p>This site pays for the default model. You can add your own key in AI model settings.</p>
+          </div>
+        </div>
         <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. The published requirements below still work.</p>
         <div id="agent-app">
           <div data-ns-slot="header"></div>
@@ -56,14 +84,20 @@ function html(office) {
         </div>
       </section>
 
+      <section class="panel" aria-labelledby="fee-heading">
+        <h2 id="fee-heading">Published fees</h2>
+        <p>Amounts come from this office’s requirements file. Unconfirmed and conflicting fees stay marked.</p>
+        <div id="fee-table" class="fee-grid"></div>
+      </section>
+
       <section class="panel" aria-labelledby="req-heading">
         <h2 id="req-heading">Published requirements</h2>
-        <ul id="requirement-list"></ul>
-        <button type="button" id="start-demo">Start a demo application</button>
+        <ul id="requirement-list" class="req-grid"></ul>
+        <p class="row"><button type="button" id="start-demo">Start a demo application</button></p>
       </section>
     </main>
     <footer class="site-footer">
-      <p><a href="./agent-manifest.json">agent-manifest.json</a> · <a href="./requirements.json">requirements.json</a></p>
+      <p><a href="/">Back to Adwuma Desk</a> · <a href="./agent-manifest.json">agent-manifest.json</a> · <a href="./requirements.json">requirements.json</a></p>
     </footer>
     <dialog id="sandbox-dialog" aria-labelledby="sandbox-title">
       <h2 id="sandbox-title">Sandbox confirmation</h2>
