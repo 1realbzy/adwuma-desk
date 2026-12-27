@@ -9,6 +9,6 @@ See public/runtime/LICENSE.txt.
 
 The rest of Adwuma Desk is original work, also under Apache-2.0. See LICENSE.
 
-This product includes Fraunces and Source Sans 3, licensed under the SIL Open
-Font License 1.1. See public/fonts/OFL-Fraunces.txt and
-public/fonts/OFL-SourceSans3.txt.
+This product includes Inter and JetBrains Mono, licensed under the SIL Open
+Font License 1.1. See public/fonts/OFL-Inter.txt and
+public/fonts/OFL-JetBrainsMono.txt.

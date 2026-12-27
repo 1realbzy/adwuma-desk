@@ -11,6 +11,7 @@
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
+    <meta name="theme-color" content="#000000">
     <link rel="stylesheet" href="/styles.css">
     <script type="module" src="/site.bundle.js"></script>
   </head>
@@ -149,62 +150,68 @@
         <section class="panel" aria-labelledby="form-heading">
           <h2 id="form-heading">Your business</h2>
           <form id="business-form">
-            <div class="field">
-              <label for="businessType">Business type</label>
-              <select id="businessType" name="businessType" required>
-                <option value="sole_proprietor">Sole proprietor / business name</option>
-                <option value="company">Company limited by shares</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="sector">Sector</label>
-              <select id="sector" name="sector" required>
-                <option value="retail">Retail</option>
-                <option value="food">Food</option>
-                <option value="services">Services</option>
-                <option value="technology">Technology</option>
-                <option value="other">Other</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="district">Where the business will operate</label>
-              <select id="district" name="district" required>
-                <option value="accra">Accra (AMA)</option>
-                <option value="other">Another district</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="hasStaff">Will you have staff?</label>
-              <select id="hasStaff" name="hasStaff" required>
-                <option value="no">No</option>
-                <option value="yes">Yes</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="proposedName">Proposed business name (stays on this page)</label>
-              <input id="proposedName" name="proposedName" maxlength="120" autocomplete="off">
-            </div>
-            <fieldset class="private-box">
-              <legend>Private details, kept in this browser</legend>
-              <p class="note">These never go to an office agent. The “What was shared” panel shows the exact outbound text.</p>
-              <div class="field">
-                <label for="fullName">Your name</label>
-                <input id="fullName" name="fullName" maxlength="120" autocomplete="name">
+            <div class="form-card">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="businessType">Business type</label>
+                  <select id="businessType" name="businessType" required>
+                    <option value="sole_proprietor">Sole proprietor / business name</option>
+                    <option value="company">Company limited by shares</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="sector">Sector</label>
+                  <select id="sector" name="sector" required>
+                    <option value="retail">Retail</option>
+                    <option value="food">Food</option>
+                    <option value="services">Services</option>
+                    <option value="technology">Technology</option>
+                    <option value="other">Other</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="district">Where the business will operate</label>
+                  <select id="district" name="district" required>
+                    <option value="accra">Accra (AMA)</option>
+                    <option value="other">Another district</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="hasStaff">Will you have staff?</label>
+                  <select id="hasStaff" name="hasStaff" required>
+                    <option value="no">No</option>
+                    <option value="yes">Yes</option>
+                  </select>
+                </div>
+                <div class="field field-span">
+                  <label for="proposedName">Proposed business name (stays on this page)</label>
+                  <input id="proposedName" name="proposedName" maxlength="120" autocomplete="off">
+                </div>
               </div>
-              <div class="field">
-                <label for="phone">Phone</label>
-                <input id="phone" name="phone" maxlength="40" autocomplete="tel">
+            </div>
+            <section class="private-card" aria-labelledby="private-heading">
+              <h3 id="private-heading">Private details, kept in this browser</h3>
+              <p class="privacy-callout">These never go to an office agent. The “What was shared” panel shows the exact outbound text.</p>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="fullName">Your name</label>
+                  <input id="fullName" name="fullName" maxlength="120" autocomplete="name">
+                </div>
+                <div class="field">
+                  <label for="phone">Phone</label>
+                  <input id="phone" name="phone" maxlength="40" autocomplete="tel">
+                </div>
+                <div class="field">
+                  <label for="ghanaCard">Ghana Card number</label>
+                  <input id="ghanaCard" name="ghanaCard" maxlength="40" autocomplete="off">
+                </div>
+                <div class="field">
+                  <label for="tin">TIN, if you already have one</label>
+                  <input id="tin" name="tin" maxlength="40" autocomplete="off">
+                </div>
               </div>
-              <div class="field">
-                <label for="ghanaCard">Ghana Card number</label>
-                <input id="ghanaCard" name="ghanaCard" maxlength="40" autocomplete="off">
-              </div>
-              <div class="field">
-                <label for="tin">TIN, if you already have one</label>
-                <input id="tin" name="tin" maxlength="40" autocomplete="off">
-              </div>
-            </fieldset>
-            <div class="row">
+            </section>
+            <div class="row form-actions">
               <button type="submit">Ask the offices</button>
               <button type="button" class="secondary" id="start-demo">Start a demo application</button>
             </div>

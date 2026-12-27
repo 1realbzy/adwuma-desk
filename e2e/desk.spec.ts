@@ -212,6 +212,27 @@ test("desk and office pages stay within the viewport and log no console errors",
   expect(errors).toEqual([]);
 });
 
+test("form, pipeline, and chat stay polished at desktop review sizes", async ({ page }, testInfo) => {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+    await expect(page.locator("#ns-input")).toBeVisible();
+    await expect(page.locator("#private-heading")).toBeVisible();
+    await expect(page.locator("fieldset")).toHaveCount(0);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(1);
+    await page.locator("#business-form").screenshot({
+      path: testInfo.outputPath(`form-${viewport.width}.png`),
+    });
+    await page.locator("#office-pipeline").screenshot({
+      path: testInfo.outputPath(`pipeline-${viewport.width}.png`),
+    });
+    await page.locator("#agent-app").screenshot({
+      path: testInfo.outputPath(`chat-${viewport.width}.png`),
+    });
+  }
+});
+
 test("keyboard can reach the form and axe finds no serious violations", async ({ page }) => {
   await page.goto("/");
   await page.keyboard.press("Tab");

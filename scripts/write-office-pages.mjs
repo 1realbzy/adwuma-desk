@@ -42,6 +42,7 @@ function html(office) {
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
+    <meta name="theme-color" content="#000000">
     <link rel="stylesheet" href="/styles.css">
     <script type="module" src="./site.bundle.js"></script>
   </head>
