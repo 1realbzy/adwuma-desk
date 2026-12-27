@@ -511,6 +511,38 @@ nav a:hover, nav a[aria-current="page"] {
 #agent-app .ns-row.k-run {
   border-left-color: var(--warn-fg);
 }
+#agent-app #ns-log {
+  background: #16171a;
+  color: #fdfdfd;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+}
+#agent-app #ns-log .ns-row.k-run,
+#agent-app #ns-log .ns-msg,
+#agent-app #ns-log .ns-msg.bot,
+#agent-app #ns-log .ns-msg.user {
+  background: #16171a;
+  color: #fdfdfd;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-left: 3px solid var(--warn-fg);
+  border-radius: 12px;
+}
+#agent-app #ns-log .ns-row.k-run {
+  background: rgba(255, 255, 255, 0.06);
+  padding: 8px 12px;
+}
+#agent-app #ns-log .ns-line,
+#agent-app #ns-log .ns-tag,
+#agent-app #ns-log .ns-msg,
+#agent-app #ns-log pre {
+  color: #fdfdfd;
+}
+#agent-app #ns-log .ns-meta {
+  color: rgba(253, 254, 255, 0.65);
+}
+#agent-app #ns-log pre {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+}
 #agent-app .ns-row.k-remote_fetch,
 #agent-app .ns-row.k-remote_call {
   background: var(--info-bg);

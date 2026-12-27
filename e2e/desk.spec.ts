@@ -295,27 +295,95 @@ test("developer panel keeps dark readable agent nodes and execution log rows", a
   await expect(page.locator("#agent-app .ns-tbox").first()).toBeVisible();
   await expect(page.locator("#agent-app .ns-row").first()).toBeVisible({ timeout: 20000 });
 
+  await page.evaluate(() => {
+    for (const pre of document.querySelectorAll("#ns-log pre")) {
+      if (pre instanceof HTMLElement) {
+        pre.style.display = "block";
+      }
+    }
+  });
+
   const samples = await page.evaluate(() => {
-    const nodes = [...document.querySelectorAll("#agent-app .ns-tbox, #agent-app .ns-row")];
-    return nodes.map((node) => {
-      const style = getComputedStyle(node);
+    const canvas = { r: 22, g: 23, b: 26 };
+    const parse = (value: string) => {
+      const match = value.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([0-9.]+))?\)/);
+      if (!match) {
+        return null;
+      }
       return {
-        label: node.className,
+        r: Number(match[1]),
+        g: Number(match[2]),
+        b: Number(match[3]),
+        a: match[4] === undefined ? 1 : Number(match[4]),
+      };
+    };
+    const effectiveBackground = (element: Element) => {
+      let background = { ...canvas };
+      const chain: Element[] = [];
+      let node: Element | null = element;
+      while (node) {
+        chain.push(node);
+        if (node.id === "agent-app") {
+          break;
+        }
+        node = node.parentElement;
+      }
+      for (const item of chain.reverse()) {
+        const color = parse(getComputedStyle(item).backgroundColor);
+        if (!color || color.a === 0) {
+          continue;
+        }
+        background = {
+          r: Math.round(color.r * color.a + background.r * (1 - color.a)),
+          g: Math.round(color.g * color.a + background.g * (1 - color.a)),
+          b: Math.round(color.b * color.a + background.b * (1 - color.a)),
+        };
+      }
+      return background;
+    };
+    const log = document.querySelector("#ns-log");
+    if (!(log instanceof HTMLElement)) {
+      return [];
+    }
+    return [log, ...log.querySelectorAll("*")].map((node) => {
+      const style = getComputedStyle(node);
+      const background = effectiveBackground(node);
+      const hasText = [...node.childNodes].some((child) => child.nodeType === Node.TEXT_NODE && Boolean(child.textContent?.trim()));
+      return {
+        label: `${node.tagName.toLowerCase()}${node.className ? `.${String(node.className).trim().replace(/\s+/g, ".")}` : ""}`,
         color: style.color,
-        background: style.backgroundColor,
+        background: `rgb(${background.r}, ${background.g}, ${background.b})`,
+        hasText,
+        text: (node.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 48),
       };
     });
   });
   expect(samples.length).toBeGreaterThan(1);
+  expect(samples.some((sample) => sample.text.includes("sole proprietorship"))).toBe(true);
   for (const sample of samples) {
     const background = parseCssColor(sample.background);
+    expect(relativeLuminance(background), `${sample.label} background stayed light: ${sample.background}`).toBeLessThan(0.45);
+    if (sample.hasText) {
+      expect(contrastRatio(sample.color, sample.background), `${sample.label} text is hard to read: ${sample.text}`).toBeGreaterThanOrEqual(4.5);
+    }
+  }
+
+  const nodes = await page.locator("#agent-app .ns-tbox").evaluateAll((boxes) =>
+    boxes.map((node) => {
+      const style = getComputedStyle(node);
+      return { label: node.className, color: style.color, background: style.backgroundColor };
+    }),
+  );
+  expect(nodes.length).toBeGreaterThan(0);
+  for (const node of nodes) {
+    const background = parseCssColor(node.background);
     const paintedLuminance = relativeLuminance({
       r: Math.round(background.r * background.a),
       g: Math.round(background.g * background.a),
       b: Math.round(background.b * background.a),
     });
-    expect(paintedLuminance, `${sample.label} background stayed light: ${sample.background}`).toBeLessThan(0.45);
-    expect(contrastRatio(sample.color, sample.background), `${sample.label} text is hard to read`).toBeGreaterThanOrEqual(3);
+    expect(paintedLuminance, `${node.label} background stayed light: ${node.background}`).toBeLessThan(0.45);
+    expect(contrastRatio(node.color, node.background), `${node.label} text is hard to read`).toBeGreaterThanOrEqual(4.5);
   }
 });
 
