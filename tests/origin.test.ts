@@ -20,9 +20,9 @@ describe("public origin resolution", () => {
   });
 
   it("uses the public forwarded host when it is not a vercel.app deployment", () => {
-    const request = new Request("https://adwuma-desk-apps-grok-9gz83w5o9-cursor-user52884412-aa1qksdx.vercel.app/agent-manifest.json", {
+    const request = new Request("https://preview.example.vercel.app/agent-manifest.json", {
       headers: {
-        host: "adwuma-desk-apps-grok-9gz83w5o9-cursor-user52884412-aa1qksdx.vercel.app",
+        host: "preview.example.vercel.app",
         "x-forwarded-host": "adwuma-desk.apps.grok.bot",
         "x-forwarded-proto": "https",
       },
@@ -31,10 +31,10 @@ describe("public origin resolution", () => {
   });
 
   it("never advertises a vercel.app host", async () => {
-    const request = new Request("https://adwuma-desk-apps-grok-9gz83w5o9-cursor-user52884412-aa1qksdx.vercel.app/agent-manifest.json", {
+    const request = new Request("https://preview.example.vercel.app/agent-manifest.json", {
       headers: {
-        host: "adwuma-desk-apps-grok-9gz83w5o9-cursor-user52884412-aa1qksdx.vercel.app",
-        "x-forwarded-host": "adwuma-desk-apps-grok-9gz83w5o9-cursor-user52884412-aa1qksdx.vercel.app",
+        host: "preview.example.vercel.app",
+        "x-forwarded-host": "preview.example.vercel.app",
         "x-forwarded-proto": "https",
       },
     });
